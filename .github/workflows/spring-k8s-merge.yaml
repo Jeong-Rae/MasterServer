@@ -11,16 +11,6 @@ jobs:
     runs-on: ubuntu-20.04
     steps:
       - uses: actions/checkout@v3
-      - name: Create application.properties
-        run: |
-          echo "logging.file.name=/app/logs/pol-back.log" >> application.properties
-          echo "${{ secrets.APPLICATION_DB }}" > src/main/resources/application-db.properties
-          echo "${{ secrets.APPLICATION_MAIL }}" > src/main/resources/application-mail.properties
-          echo "${{ secrets.APPLICATION_SECURITY }}" > src/main/resources/application-security.properties
-          echo "${{ secrets.APPLICATION_HOST }}" > src/main/resources/application-host.properties
-          export HOST_API_SERVER="${{ secrets.HOST_API_SERVER }}"
-          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c 1-7)
-          export APP_VERSION=$SHORT_SHA
       - name: Set up JDK 17
         uses: actions/setup-java@v3
         with:
@@ -36,6 +26,8 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
       - name: Build with Gradle
+        env:
+          SPRING_APPLICATION_JSON: ${{ secrets.CI_SPRING_APPLICATION_JSON }}
         run: ./gradlew build
       - name: Build Docker image
         run: docker build . --file Dockerfile --tag ${{ secrets.DOCKERHUB_ORGNIZATIONS }}/pol-back:${{ github.sha }}
@@ -72,5 +64,18 @@ jobs:
           gcloud container clusters get-credentials ${{ secrets.GKE_CLUSTER }} --zone ${{ secrets.GKE_ZONE }} --project ${{ secrets.GKE_PROJECT }}
 
       - name: Deploy to GKE
+        env:
+          APP_IMAGE: ${{ secrets.DOCKERHUB_ORGNIZATIONS }}/pol-back:${{ github.sha }}
         run: |
-          kubectl set image deployment/pol-back pol-back=${{ secrets.DOCKERHUB_ORGNIZATIONS }}/pol-back:${{ github.sha }} --record
+          patch=$(jq -nc --arg image "$APP_IMAGE" '{
+            spec: {template: {spec: {containers: [{
+              name: "pol-back",
+              image: $image,
+              env: [{
+                name: "SPRING_APPLICATION_JSON",
+                value: null,
+                valueFrom: {secretKeyRef: {name: "pol-back-env", key: "SPRING_APPLICATION_JSON"}}
+              }]
+            }]}}}
+          }')
+          kubectl patch deployment pol-back --type=strategic --patch "$patch"

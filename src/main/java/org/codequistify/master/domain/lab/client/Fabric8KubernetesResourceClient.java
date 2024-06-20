@@ -1,7 +1,9 @@
-package org.codequistify.master.domain.lab.service;
+package org.codequistify.master.domain.lab.client;
 
 import io.fabric8.kubernetes.api.model.Pod;
+import io.fabric8.kubernetes.api.model.PodCondition;
 import io.fabric8.kubernetes.api.model.PodList;
+import io.fabric8.kubernetes.api.model.PodStatus;
 import io.fabric8.kubernetes.api.model.Service;
 import io.fabric8.kubernetes.api.model.StatusDetails;
 import io.fabric8.kubernetes.client.KubernetesClient;
@@ -9,25 +11,26 @@ import lombok.RequiredArgsConstructor;
 import org.codequistify.master.domain.lab.factory.PodFactory;
 import org.codequistify.master.domain.lab.factory.ServiceFactory;
 import org.codequistify.master.domain.lab.utils.KubernetesResourceNaming;
+import org.codequistify.master.domain.player.domain.Player;
 import org.codequistify.master.domain.stage.domain.Stage;
+import org.codequistify.master.domain.stage.domain.StageImageType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Bean;
 
 import java.util.List;
 
-@org.springframework.stereotype.Service
 @RequiredArgsConstructor
-public class KubernetesResourceManager {
-    private final Logger LOGGER = LoggerFactory.getLogger(KubernetesResourceManager.class);
+public class Fabric8KubernetesResourceClient implements KubernetesResourceClient {
+    private final Logger LOGGER = LoggerFactory.getLogger(Fabric8KubernetesResourceClient.class);
 
     private final PodFactory podFactory;
     private final ServiceFactory serviceFactory;
 
     private final KubernetesClient kubernetesClient;
 
-    public Service createServiceOnKubernetes(Stage stage, String uid) {
-        Service service = serviceFactory.create(stage, 8080, uid);
+    @Override
+    public void createService(StageImageType stageImage, String playerUid) {
+        Service service = serviceFactory.create(stageImage, 8080, playerUid.toLowerCase());
 
         service = kubernetesClient.services()
                 .inNamespace("default")
@@ -35,11 +38,11 @@ public class KubernetesResourceManager {
                 .create();
 
         LOGGER.debug("[createServiceOnKubernetes] service: {}", service.getMetadata().getName());
-        return service;
     }
 
-    public Pod createPodOnKubernetes(Stage stage, String uid) {
-        Pod pod = podFactory.create(stage, 8080, uid);
+    @Override
+    public void createPod(StageImageType stageImage, String playerUid) {
+        Pod pod = podFactory.create(stageImage, 8080, playerUid.toLowerCase());
 
         pod = kubernetesClient.pods()
                 .inNamespace("default")
@@ -47,12 +50,10 @@ public class KubernetesResourceManager {
                 .create();
 
         LOGGER.debug("[createPodOnKubernetes] pod: {}", pod.getMetadata().getName());
-        return pod;
     }
 
-    public void deleteAsyncService(Stage stage, String uid) {
-        String svcName = KubernetesResourceNaming.getServiceName(stage.getStageImage().name(), uid);
-
+    @Override
+    public void deleteService(String svcName) {
         List<StatusDetails> result = kubernetesClient.services()
                 .inNamespace("default")
                 .withName(svcName)
@@ -61,18 +62,8 @@ public class KubernetesResourceManager {
         LOGGER.debug("[deleteAsyncService] result {}", result);
     }
 
-    public void deleteAsyncService(String svcName) {
-        List<StatusDetails> result = kubernetesClient.services()
-                .inNamespace("default")
-                .withName(svcName)
-                .delete();
-
-        LOGGER.debug("[deleteAsyncService] result {}", result);
-    }
-
-    public void deleteAsyncPod(Stage stage, String uid) {
-        String podName = KubernetesResourceNaming.getPodName(stage.getStageImage().name(), uid);
-
+    @Override
+    public void deletePod(String podName) {
         List<StatusDetails> result = kubernetesClient.pods()
                 .inNamespace("default")
                 .withName(podName)
@@ -81,17 +72,8 @@ public class KubernetesResourceManager {
         LOGGER.debug("[deleteAsyncPod] result {}", result);
     }
 
-    public void deleteAsyncPod(String podName) {
-        List<StatusDetails> result = kubernetesClient.pods()
-                .inNamespace("default")
-                .withName(podName)
-                .delete();
-
-        LOGGER.debug("[deleteAsyncPod] result {}", result);
-    }
-
-    public Service getService(Stage stage, String uid) {
-        String svcName = KubernetesResourceNaming.getServiceName(stage.getStageImage().name(), uid);
+    public Service getService(Stage stage, Player player) {
+        String svcName = KubernetesResourceNaming.getServiceName(stage.getStageImage().name(), player.getUid());
 
         Service service = kubernetesClient.services()
                 .inNamespace("default")
@@ -102,49 +84,60 @@ public class KubernetesResourceManager {
         return service;
     }
 
-    public Pod getPod(Stage stage, String uid) {
-        String podName = KubernetesResourceNaming.getPodName(stage.getStageImage().name(), uid);
-
+    @Override
+    public boolean isPodReady(String podName) {
         Pod pod = kubernetesClient.pods()
                 .inNamespace("default")
                 .withName(podName)
                 .get();
 
+        if (pod == null) {
+            return false;
+        }
+
+        PodStatus status = pod.getStatus();
+        if (status == null) {
+            return false;
+        }
+
+        List<PodCondition> conditions = status.getConditions();
+        if (conditions == null) {
+            return false;
+        }
+
         LOGGER.debug("[getPod] name : {}", pod.getMetadata().getName());
-        return pod;
+        return conditions.stream().anyMatch(this::isPodReadyConditionTrue);
     }
 
-    public boolean existsService(Stage stage, String uid) {
-        String svcName = KubernetesResourceNaming.getServiceName(stage.getStageImage().name(), uid);
+    private boolean isPodReadyConditionTrue(PodCondition condition) {
+        return "Ready".equals(condition.getType()) && "True".equals(condition.getStatus());
+    }
 
-        boolean exists = kubernetesClient.services()
+    @Override
+    public boolean existsService(String serviceName) {
+        return kubernetesClient.services()
                 .inNamespace("default")
-                .withName(svcName)
+                .withName(serviceName)
                 .get() != null;
-
-        //LOGGER.info("[existsService] name: {}, exists: {}", svcName, exists);
-        return exists;
     }
 
-    public boolean existsPod(Stage stage, String uid) {
-        String podName = KubernetesResourceNaming.getPodName(stage.getStageImage().name(), uid);
-
-        boolean exists = kubernetesClient.pods()
+    @Override
+    public boolean existsPod(String podName) {
+        return kubernetesClient.pods()
                 .inNamespace("default")
                 .withName(podName)
                 .get() != null;
-
-        //LOGGER.info("[existsPod] name: {}, exists: {}", podName, exists);
-        return exists;
     }
 
-    public List<Pod> getTimeOutPods() {
+    @Override
+    public List<String> findPodNamesToCleanUpAfterDeadlineExceeded() {
         PodList podList = kubernetesClient.pods().inNamespace("default").list();
 
         return podList.getItems().stream()
                 .filter(this::isPhaseFailed)
                 .filter(this::isReasonDeadlineExceeded)
-                .filter(this::hasErrorStatus)
+                .filter(this::hasContainerTerminatedWithError)
+                .map(pod -> pod.getMetadata().getName())
                 .toList();
     }
 
@@ -156,7 +149,7 @@ public class KubernetesResourceManager {
         return "DeadlineExceeded".equals(pod.getStatus().getReason());
     }
 
-    private boolean hasErrorStatus(Pod pod) {
+    private boolean hasContainerTerminatedWithError(Pod pod) {
         return pod.getStatus().getContainerStatuses().stream()
                 .anyMatch(status -> status.getState().getTerminated() != null &&
                         "Error".equals(status.getState().getTerminated().getReason()));

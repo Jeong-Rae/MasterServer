@@ -66,6 +66,10 @@ public class Stage extends BaseTimeEntity {
         this.stageImage = stageImageType;
     }
 
+    public String imageCode() {
+        return stageImage.name();
+    }
+
     @PostPersist
     protected void onPostPersist() {
         // question id 할당

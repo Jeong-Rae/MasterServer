@@ -4,7 +4,6 @@ import io.fabric8.kubernetes.api.model.IntOrString;
 import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.api.model.PodBuilder;
 import org.codequistify.master.domain.lab.utils.KubernetesResourceNaming;
-import org.codequistify.master.domain.stage.domain.Stage;
 import org.codequistify.master.domain.stage.domain.StageImageType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,8 +15,7 @@ public class KubernetesPodFactory implements PodFactory {
     private final static Long ACTIVE_DEADLINE = 10_800L;
 
     @Override
-    public Pod create(Stage stage, int port, String uid) {
-        StageImageType stageImage = stage.getStageImage();
+    public Pod create(StageImageType stageImage, int port, String uid) {
         String podName = KubernetesResourceNaming.getPodName(stageImage.name(), uid);
 
         return new PodBuilder()

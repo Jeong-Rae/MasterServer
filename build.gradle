@@ -72,6 +72,11 @@ dependencies {
     testImplementation 'org.springframework.security:spring-security-test'
 }
 
+tasks.named('processResources') {
+    exclude 'application-db.properties', 'application-security.properties',
+            'application-mail.properties', 'application-host.properties'
+}
+
 tasks.named('test') {
     useJUnitPlatform()
 }
