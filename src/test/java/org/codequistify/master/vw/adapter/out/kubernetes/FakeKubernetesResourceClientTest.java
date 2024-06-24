@@ -1,4 +1,7 @@
-package org.codequistify.master.domain.lab.client;
+package org.codequistify.master.vw.adapter.out.kubernetes;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.codequistify.master.domain.stage.domain.StageImageType;
 import org.codequistify.master.global.exception.ErrorCode;
@@ -6,9 +9,6 @@ import org.codequistify.master.global.exception.domain.BusinessException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("로컬 터미널 생성")
 class FakeKubernetesResourceClientTest {

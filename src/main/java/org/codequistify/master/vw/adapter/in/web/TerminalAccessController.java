@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.codequistify.master.domain.player.domain.Player;
 import org.codequistify.master.global.aspect.LogMonitoring;
-import org.codequistify.master.vw.application.terminal.GetTerminalAccessUrl;
+import org.codequistify.master.vw.application.port.in.GetTerminalAccessUrlUseCase;
 import org.codequistify.master.vw.application.terminal.TerminalAccess;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Tag(name = "Virtual Workspace")
 public class TerminalAccessController {
-    private final GetTerminalAccessUrl getTerminalAccessUrl;
+    private final GetTerminalAccessUrlUseCase getTerminalAccessUrl;
 
     @Operation(
             summary = "터미널 접속 정보 조회",

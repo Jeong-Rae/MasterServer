@@ -1,6 +1,6 @@
 package org.codequistify.master.vw.application.port.out;
 
-public interface TerminalProvisioner {
+public interface VirtualWorkspaceProvisioner {
     void deleteExistingResources(String playerUid, String stageCode);
 
     void createResources(String playerUid, String stageCode);

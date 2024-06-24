@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.ToString;
 import org.codequistify.master.domain.player.domain.Player;
 import org.codequistify.master.global.util.BaseTimeEntity;
+import org.hibernate.annotations.ColumnDefault;
 
 @ToString(exclude = "stage")
 @Getter
@@ -30,7 +31,8 @@ public class CompletedStage extends BaseTimeEntity {
     @Enumerated(EnumType.STRING)
     private CompletedStatus status;
 
-    @Column(name = "question_index", columnDefinition = "0")
+    @Column(name = "question_index")
+    @ColumnDefault("0")
     private Integer questionIndex = 0;
 
     public void updateQuestionIndex(Integer questionIndex) {
@@ -51,6 +53,5 @@ public class CompletedStage extends BaseTimeEntity {
         this.status = status;
     }
 
-    protected CompletedStage() {
-    }
+    protected CompletedStage() {}
 }

@@ -1,18 +1,5 @@
 package org.codequistify.master.vw.application.terminal;
 
-import org.codequistify.master.global.exception.ErrorCode;
-import org.codequistify.master.global.exception.domain.BusinessException;
-import org.codequistify.master.vw.application.port.out.StageImageCodeLookup;
-import org.codequistify.master.vw.application.port.out.TerminalCreationLock;
-import org.codequistify.master.vw.application.port.out.TerminalProvisioner;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
-import org.springframework.http.HttpStatus;
-
-import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
@@ -22,6 +9,18 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import java.util.Optional;
+import org.codequistify.master.global.exception.ErrorCode;
+import org.codequistify.master.global.exception.domain.BusinessException;
+import org.codequistify.master.vw.application.port.out.StageImageCodeLookup;
+import org.codequistify.master.vw.application.port.out.TerminalCreationLock;
+import org.codequistify.master.vw.application.port.out.VirtualWorkspaceProvisioner;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
+import org.springframework.http.HttpStatus;
+
 @DisplayName("터미널 생성")
 class CreateTerminalTest {
     private final Long playerId = 7L;
@@ -30,7 +29,7 @@ class CreateTerminalTest {
 
     private TerminalCreationLock creationLock;
     private StageImageCodeLookup stageLookup;
-    private TerminalProvisioner provisioner;
+    private VirtualWorkspaceProvisioner provisioner;
     private TerminalCreationLock.Lease lease;
     private CreateTerminal createTerminal;
 
@@ -38,7 +37,7 @@ class CreateTerminalTest {
     void setUp() {
         creationLock = mock(TerminalCreationLock.class);
         stageLookup = mock(StageImageCodeLookup.class);
-        provisioner = mock(TerminalProvisioner.class);
+        provisioner = mock(VirtualWorkspaceProvisioner.class);
         lease = mock(TerminalCreationLock.Lease.class);
         createTerminal = new CreateTerminal(creationLock, stageLookup, provisioner);
     }
@@ -58,8 +57,9 @@ class CreateTerminalTest {
         flow.verify(provisioner).createResources(playerUid, stageCode);
         flow.verify(provisioner).awaitReadiness(playerUid, stageCode);
         flow.verify(lease).close();
-        assertThat(access).isEqualTo(new TerminalAccess(
-                "wss://lab.pol.or.kr?uid=player%2Ba%2Fb&stage=s1001", "?uid=player%2Ba%2Fb&stage=s1001"));
+        assertThat(access)
+                .isEqualTo(new TerminalAccess(
+                        "wss://lab.pol.or.kr?uid=player%2Ba%2Fb&stage=s1001", "?uid=player%2Ba%2Fb&stage=s1001"));
     }
 
     @Test
@@ -92,7 +92,8 @@ class CreateTerminalTest {
         given(creationLock.tryAcquire(playerId, stageId)).willReturn(Optional.of(lease));
         given(stageLookup.getImageCode(stageId)).willReturn(stageCode);
         doThrow(new BusinessException(ErrorCode.PSHELL_CREATE_FAILED, HttpStatus.INTERNAL_SERVER_ERROR))
-                .when(provisioner).awaitReadiness(playerUid, stageCode);
+                .when(provisioner)
+                .awaitReadiness(playerUid, stageCode);
 
         assertThatThrownBy(() -> createTerminal.execute(playerId, playerUid, stageId))
                 .isInstanceOfSatisfying(BusinessException.class, failure -> {

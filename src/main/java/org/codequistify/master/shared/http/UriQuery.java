@@ -1,4 +1,4 @@
-package org.codequistify.master.vw.domain.common;
+package org.codequistify.master.shared.http;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -34,6 +34,5 @@ public final class UriQuery {
                 .replace("%7E", "~");
     }
 
-    public record Parameter(String name, String value) {
-    }
+    public record Parameter(String name, String value) {}
 }

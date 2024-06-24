@@ -1,8 +1,7 @@
-package org.codequistify.master.domain.lab.client;
-
-import org.codequistify.master.domain.stage.domain.StageImageType;
+package org.codequistify.master.vw.adapter.out.kubernetes;
 
 import java.util.List;
+import org.codequistify.master.domain.stage.domain.StageImageType;
 
 public interface KubernetesResourceClient {
     void createService(StageImageType stageImage, String playerUid);

@@ -2,23 +2,16 @@ package org.codequistify.master.domain.player.domain;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import java.util.*;
+import java.util.stream.Collectors;
 import lombok.*;
 import org.codequistify.master.domain.player.service.UidGenerator;
 import org.codequistify.master.global.util.BaseTimeEntity;
 import org.hibernate.annotations.ColumnDefault;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.*;
-import java.util.stream.Collectors;
 
 @Getter
 @ToString
@@ -26,7 +19,9 @@ import java.util.stream.Collectors;
 @AllArgsConstructor
 @Builder
 @Entity
-@Table(name = "player", indexes = {@Index(name = "idx_uid", columnList = "uid", unique = true)})
+@Table(
+        name = "player",
+        indexes = {@Index(name = "idx_uid", columnList = "uid", unique = true)})
 public class Player extends BaseTimeEntity implements UserDetails {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -46,7 +41,8 @@ public class Player extends BaseTimeEntity implements UserDetails {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
-    @Column(name = "oauth_type") @ColumnDefault("pol")
+    @Column(name = "oauth_type")
+    @ColumnDefault("'POL'")
     @Enumerated(EnumType.STRING)
     private OAuthType oAuthType;
 
@@ -57,7 +53,8 @@ public class Player extends BaseTimeEntity implements UserDetails {
     @Builder.Default
     private List<String> roles = new ArrayList<>();
 
-    @Column(name = "locked") @ColumnDefault("false")
+    @Column(name = "locked")
+    @ColumnDefault("false")
     private Boolean locked;
 
     // 수정 많음 테이블 분할 필요
@@ -68,7 +65,8 @@ public class Player extends BaseTimeEntity implements UserDetails {
     @Column(name = "refresh_token")
     private String refreshToken;
 
-    @Column(name = "exp") @ColumnDefault("0")
+    @Column(name = "exp")
+    @ColumnDefault("0")
     private Integer exp = 0;
 
     @Override
@@ -83,9 +81,7 @@ public class Player extends BaseTimeEntity implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return this.roles.stream()
-                .map(SimpleGrantedAuthority::new)
-                .collect(Collectors.toList());
+        return this.roles.stream().map(SimpleGrantedAuthority::new).collect(Collectors.toList());
     }
 
     @Override

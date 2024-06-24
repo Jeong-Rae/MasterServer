@@ -1,4 +1,4 @@
-package org.codequistify.master.domain.lab.client;
+package org.codequistify.master.vw.adapter.out.kubernetes;
 
 import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.api.model.PodCondition;
@@ -7,54 +7,51 @@ import io.fabric8.kubernetes.api.model.PodStatus;
 import io.fabric8.kubernetes.api.model.Service;
 import io.fabric8.kubernetes.api.model.StatusDetails;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.codequistify.master.domain.lab.factory.PodFactory;
-import org.codequistify.master.domain.lab.factory.ServiceFactory;
-import org.codequistify.master.domain.lab.utils.KubernetesResourceNaming;
-import org.codequistify.master.domain.player.domain.Player;
-import org.codequistify.master.domain.stage.domain.Stage;
 import org.codequistify.master.domain.stage.domain.StageImageType;
+import org.codequistify.master.vw.domain.VirtualWorkspaceName;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import java.util.List;
 
 @RequiredArgsConstructor
 public class Fabric8KubernetesResourceClient implements KubernetesResourceClient {
     private final Logger LOGGER = LoggerFactory.getLogger(Fabric8KubernetesResourceClient.class);
 
-    private final PodFactory podFactory;
-    private final ServiceFactory serviceFactory;
+    private final KubernetesPodFactory podFactory;
+    private final KubernetesServiceFactory serviceFactory;
 
     private final KubernetesClient kubernetesClient;
 
     @Override
     public void createService(StageImageType stageImage, String playerUid) {
-        Service service = serviceFactory.create(stageImage, 8080, playerUid.toLowerCase());
+        VirtualWorkspaceName vwName = new VirtualWorkspaceName(stageImage.name(), playerUid);
+        Service service = serviceFactory.create(vwName);
 
-        service = kubernetesClient.services()
+        service = kubernetesClient
+                .services()
                 .inNamespace("default")
                 .resource(service)
                 .create();
 
-        LOGGER.debug("[createServiceOnKubernetes] service: {}", service.getMetadata().getName());
+        LOGGER.debug(
+                "[createServiceOnKubernetes] service: {}", service.getMetadata().getName());
     }
 
     @Override
     public void createPod(StageImageType stageImage, String playerUid) {
-        Pod pod = podFactory.create(stageImage, 8080, playerUid.toLowerCase());
+        VirtualWorkspaceName vwName = new VirtualWorkspaceName(stageImage.name(), playerUid);
+        Pod pod = podFactory.create(vwName);
 
-        pod = kubernetesClient.pods()
-                .inNamespace("default")
-                .resource(pod)
-                .create();
+        pod = kubernetesClient.pods().inNamespace("default").resource(pod).create();
 
         LOGGER.debug("[createPodOnKubernetes] pod: {}", pod.getMetadata().getName());
     }
 
     @Override
     public void deleteService(String svcName) {
-        List<StatusDetails> result = kubernetesClient.services()
+        List<StatusDetails> result = kubernetesClient
+                .services()
                 .inNamespace("default")
                 .withName(svcName)
                 .delete();
@@ -64,32 +61,16 @@ public class Fabric8KubernetesResourceClient implements KubernetesResourceClient
 
     @Override
     public void deletePod(String podName) {
-        List<StatusDetails> result = kubernetesClient.pods()
-                .inNamespace("default")
-                .withName(podName)
-                .delete();
+        List<StatusDetails> result =
+                kubernetesClient.pods().inNamespace("default").withName(podName).delete();
 
         LOGGER.debug("[deleteAsyncPod] result {}", result);
     }
 
-    public Service getService(Stage stage, Player player) {
-        String svcName = KubernetesResourceNaming.getServiceName(stage.getStageImage().name(), player.getUid());
-
-        Service service = kubernetesClient.services()
-                .inNamespace("default")
-                .withName(svcName)
-                .get();
-
-        LOGGER.debug("[getService] name : {}", service.getMetadata().getName());
-        return service;
-    }
-
     @Override
     public boolean isPodReady(String podName) {
-        Pod pod = kubernetesClient.pods()
-                .inNamespace("default")
-                .withName(podName)
-                .get();
+        Pod pod =
+                kubernetesClient.pods().inNamespace("default").withName(podName).get();
 
         if (pod == null) {
             return false;
@@ -115,18 +96,17 @@ public class Fabric8KubernetesResourceClient implements KubernetesResourceClient
 
     @Override
     public boolean existsService(String serviceName) {
-        return kubernetesClient.services()
-                .inNamespace("default")
-                .withName(serviceName)
-                .get() != null;
+        return kubernetesClient
+                        .services()
+                        .inNamespace("default")
+                        .withName(serviceName)
+                        .get()
+                != null;
     }
 
     @Override
     public boolean existsPod(String podName) {
-        return kubernetesClient.pods()
-                .inNamespace("default")
-                .withName(podName)
-                .get() != null;
+        return kubernetesClient.pods().inNamespace("default").withName(podName).get() != null;
     }
 
     @Override
@@ -151,8 +131,7 @@ public class Fabric8KubernetesResourceClient implements KubernetesResourceClient
 
     private boolean hasContainerTerminatedWithError(Pod pod) {
         return pod.getStatus().getContainerStatuses().stream()
-                .anyMatch(status -> status.getState().getTerminated() != null &&
-                        "Error".equals(status.getState().getTerminated().getReason()));
+                .anyMatch(status -> status.getState().getTerminated() != null
+                        && "Error".equals(status.getState().getTerminated().getReason()));
     }
-
 }

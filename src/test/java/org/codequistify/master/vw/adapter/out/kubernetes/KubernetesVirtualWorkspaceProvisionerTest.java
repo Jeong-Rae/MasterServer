@@ -1,20 +1,19 @@
 package org.codequistify.master.vw.adapter.out.kubernetes;
 
-import org.codequistify.master.domain.lab.client.KubernetesResourceClient;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+
 import org.codequistify.master.domain.stage.domain.StageImageType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
-import static org.mockito.Mockito.inOrder;
-import static org.mockito.Mockito.mock;
-
-@DisplayName("터미널 리소스 생성")
-class KubernetesTerminalProvisionerTest {
+@DisplayName("Kubernetes 워크스페이스 리소스 생성")
+class KubernetesVirtualWorkspaceProvisionerTest {
     @Test
     void 리소스를_생성하면_Service를_먼저_만들고_Pod를_만듭니다() {
         KubernetesResourceClient client = mock(KubernetesResourceClient.class);
-        KubernetesTerminalProvisioner provisioner = new KubernetesTerminalProvisioner(client);
+        KubernetesVirtualWorkspaceProvisioner provisioner = new KubernetesVirtualWorkspaceProvisioner(client);
 
         provisioner.createResources("Player-ABC", "S1001");
 

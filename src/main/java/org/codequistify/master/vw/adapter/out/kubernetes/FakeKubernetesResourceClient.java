@@ -1,16 +1,11 @@
-package org.codequistify.master.domain.lab.client;
+package org.codequistify.master.vw.adapter.out.kubernetes;
 
+import java.util.List;
 import org.codequistify.master.domain.stage.domain.StageImageType;
 import org.codequistify.master.global.exception.ErrorCode;
 import org.codequistify.master.global.exception.domain.BusinessException;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
 
-import java.util.List;
-
-@Component
-@Profile("local & !deploy & !production")
 public class FakeKubernetesResourceClient implements KubernetesResourceClient {
     @Override
     public void createService(StageImageType stageImage, String playerUid) {
@@ -23,12 +18,10 @@ public class FakeKubernetesResourceClient implements KubernetesResourceClient {
     }
 
     @Override
-    public void deleteService(String serviceName) {
-    }
+    public void deleteService(String serviceName) {}
 
     @Override
-    public void deletePod(String podName) {
-    }
+    public void deletePod(String podName) {}
 
     @Override
     public boolean existsService(String serviceName) {

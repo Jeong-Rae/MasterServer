@@ -1,9 +1,9 @@
-package org.codequistify.master.vw.domain.common;
+package org.codequistify.master.shared.http;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("URI 쿼리 조립")
 class UriQueryTest {

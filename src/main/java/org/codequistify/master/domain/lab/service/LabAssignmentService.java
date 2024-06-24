@@ -1,13 +1,14 @@
 package org.codequistify.master.domain.lab.service;
 
+import java.net.URI;
 import lombok.RequiredArgsConstructor;
-import org.codequistify.master.domain.lab.utils.KubernetesResourceNaming;
 import org.codequistify.master.domain.stage.domain.StageImageType;
 import org.codequistify.master.domain.stage.dto.StageActionRequest;
 import org.codequistify.master.global.aspect.LogExecutionTime;
 import org.codequistify.master.global.exception.ErrorCode;
 import org.codequistify.master.global.exception.domain.BusinessException;
 import org.codequistify.master.global.util.SuccessResponse;
+import org.codequistify.master.shared.http.UriQuery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
@@ -24,20 +25,18 @@ public class LabAssignmentService {
     private final Logger LOGGER = LoggerFactory.getLogger(LabAssignmentService.class);
     private final String NAMESPACE = "default";
 
-
     @Bean
     public void testA() {
         String stageCode = StageImageType.S1015.name();
         String uid = "pol-bdbeej-gj5antzprz";
-        //String qUrl = KubernetesResourceNaming.getQuery(stageCode, uid);
-        System.out.println("https://lab.pol.or.kr/grade"+KubernetesResourceNaming.getQuery(stageCode, uid));
-        System.out.println("https://lab.pol.or.kr/compose"+KubernetesResourceNaming.getQuery(stageCode, uid));
+        System.out.println(assignmentUri("/grade", stageCode, uid));
+        System.out.println(assignmentUri("/compose", stageCode, uid));
     }
 
     @LogExecutionTime
-    public ResponseEntity<SuccessResponse> sendGradingRequest(String stageCode, String uid, StageActionRequest request) {
-        //String svcName = KubernetesResourceNaming.getServiceName(stageCode, uid);
-        String url = "https://lab.pol.or.kr/grade" + KubernetesResourceNaming.getQuery(stageCode, uid);
+    public ResponseEntity<SuccessResponse> sendGradingRequest(
+            String stageCode, String uid, StageActionRequest request) {
+        URI url = assignmentUri("/grade", stageCode, uid);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -69,8 +68,9 @@ public class LabAssignmentService {
     }
 
     @LogExecutionTime
-    public ResponseEntity<SuccessResponse> sendComposeRequest(String stageCode, String uid, StageActionRequest request) {
-        String url = "https://lab.pol.or.kr/compose"+KubernetesResourceNaming.getQuery(stageCode, uid);
+    public ResponseEntity<SuccessResponse> sendComposeRequest(
+            String stageCode, String uid, StageActionRequest request) {
+        URI url = assignmentUri("/compose", stageCode, uid);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -85,5 +85,11 @@ public class LabAssignmentService {
             throw new BusinessException(ErrorCode.FAIL_PROCEED, HttpStatus.INTERNAL_SERVER_ERROR);
         }
         return response;
+    }
+
+    private URI assignmentUri(String path, String stageCode, String uid) {
+        UriQuery query = UriQuery.of(
+                new UriQuery.Parameter("uid", uid), new UriQuery.Parameter("stage", stageCode.toLowerCase()));
+        return URI.create(query.appendTo("https://lab.pol.or.kr" + path));
     }
 }
