@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.api.model.Service;
 import java.util.Map;
+import org.codequistify.master.shared.fixture.PlayerFixture;
 import org.codequistify.master.vw.domain.VirtualWorkspaceName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,12 +14,13 @@ import org.junit.jupiter.api.Test;
 class KubernetesResourceFactoriesTest {
     @Test
     void 워크스페이스_이름으로_Pod를_생성합니다() {
-        VirtualWorkspaceName vwName = new VirtualWorkspaceName("S0000", "PLAYER-ABC");
-        String playerUid = "player-abc";
+        VirtualWorkspaceName vwName = new VirtualWorkspaceName("S0000", PlayerFixture.DEFAULT_UID);
+        String expectedPlayerLabel = PlayerFixture.DEFAULT_UID.toLowerCase();
         String stageLabel = "s0000";
+        String expectedResourceName = stageLabel + "-" + expectedPlayerLabel;
         int expectedPort = 8080;
         Map<String, String> expectedLabels =
-                Map.of("app", "pol", "tire", "term", "player", playerUid, "stage", stageLabel);
+                Map.of("app", "pol", "tire", "term", "player", expectedPlayerLabel, "stage", stageLabel);
 
         Pod pod = new KubernetesPodFactory().create(vwName);
 
@@ -31,7 +33,7 @@ class KubernetesResourceFactoriesTest {
         int actualReadinessPort =
                 container.getReadinessProbe().getHttpGet().getPort().getIntVal();
 
-        assertThat(actualResourceName).isEqualTo("s0000-player-abc");
+        assertThat(actualResourceName).isEqualTo(expectedResourceName);
         assertThat(actualLabels).containsExactlyInAnyOrderEntriesOf(expectedLabels);
         assertThat(actualContainerName).isEqualTo(stageLabel);
         assertThat(actualImageName).isEqualTo("polhub/s1001:latest");
@@ -41,12 +43,13 @@ class KubernetesResourceFactoriesTest {
 
     @Test
     void 워크스페이스_이름으로_Service를_생성합니다() {
-        VirtualWorkspaceName vwName = new VirtualWorkspaceName("S0000", "PLAYER-ABC");
-        String playerUid = "player-abc";
+        VirtualWorkspaceName vwName = new VirtualWorkspaceName("S0000", PlayerFixture.DEFAULT_UID);
+        String expectedPlayerLabel = PlayerFixture.DEFAULT_UID.toLowerCase();
         String stageLabel = "s0000";
+        String expectedResourceName = stageLabel + "-" + expectedPlayerLabel;
         int expectedPort = 8080;
         Map<String, String> expectedLabels =
-                Map.of("app", "pol", "tire", "term", "player", playerUid, "stage", stageLabel);
+                Map.of("app", "pol", "tire", "term", "player", expectedPlayerLabel, "stage", stageLabel);
         Service service = new KubernetesServiceFactory().create(vwName);
 
         String actualResourceName = service.getMetadata().getName();
@@ -59,7 +62,7 @@ class KubernetesResourceFactoriesTest {
         int actualPort = servicePort.getPort();
         int actualTargetPort = servicePort.getTargetPort().getIntVal();
 
-        assertThat(actualResourceName).isEqualTo("s0000-player-abc");
+        assertThat(actualResourceName).isEqualTo(expectedResourceName);
         assertThat(actualLabels).containsExactlyInAnyOrderEntriesOf(expectedLabels);
         assertThat(actualSelector).containsExactlyInAnyOrderEntriesOf(expectedLabels);
         assertThat(actualType).isEqualTo("ClusterIP");

@@ -4,6 +4,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 
 import org.codequistify.master.domain.stage.domain.StageImageType;
+import org.codequistify.master.shared.fixture.PlayerFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -15,10 +16,10 @@ class KubernetesVirtualWorkspaceProvisionerTest {
         KubernetesResourceClient client = mock(KubernetesResourceClient.class);
         KubernetesVirtualWorkspaceProvisioner provisioner = new KubernetesVirtualWorkspaceProvisioner(client);
 
-        provisioner.createResources("Player-ABC", "S1001");
+        provisioner.createResources(PlayerFixture.DEFAULT_UID, "S1001");
 
         InOrder creationOrder = inOrder(client);
-        creationOrder.verify(client).createService(StageImageType.S1001, "Player-ABC");
-        creationOrder.verify(client).createPod(StageImageType.S1001, "Player-ABC");
+        creationOrder.verify(client).createService(StageImageType.S1001, PlayerFixture.DEFAULT_UID);
+        creationOrder.verify(client).createPod(StageImageType.S1001, PlayerFixture.DEFAULT_UID);
     }
 }

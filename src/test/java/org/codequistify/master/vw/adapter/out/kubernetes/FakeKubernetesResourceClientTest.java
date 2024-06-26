@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.codequistify.master.domain.stage.domain.StageImageType;
 import org.codequistify.master.global.exception.ErrorCode;
 import org.codequistify.master.global.exception.domain.BusinessException;
+import org.codequistify.master.shared.fixture.PlayerFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -16,7 +17,7 @@ class FakeKubernetesResourceClientTest {
     void 터미널_생성을_요청하면_로컬에서_생성할_수_없다는_오류를_반환합니다() {
         FakeKubernetesResourceClient client = new FakeKubernetesResourceClient();
         StageImageType stageImage = StageImageType.S1001;
-        String playerUid = "player";
+        String playerUid = PlayerFixture.DEFAULT_UID;
 
         assertThatThrownBy(() -> client.createService(stageImage, playerUid))
                 .isInstanceOfSatisfying(BusinessException.class, failure -> {

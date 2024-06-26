@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
+import org.codequistify.master.shared.fixture.PlayerFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,12 +16,13 @@ class KubernetesVirtualWorkspaceLookupTest {
     @CsvSource({"true, true, true", "true, false, false", "false, true, false", "false, false, false"})
     void 워크스페이스_이름으로_조회한_Pod와_Service가_모두_있어야_워크스페이스가_존재합니다(
             boolean podExists, boolean serviceExists, boolean expectedExists) {
+        String resourceName = "s1001-pol-bddz1t-uubyomamtt";
         KubernetesResourceClient client = mock(KubernetesResourceClient.class);
-        given(client.existsPod("s1001-player-abc")).willReturn(podExists);
-        given(client.existsService("s1001-player-abc")).willReturn(serviceExists);
+        given(client.existsPod(resourceName)).willReturn(podExists);
+        given(client.existsService(resourceName)).willReturn(serviceExists);
         KubernetesVirtualWorkspaceLookup lookup = new KubernetesVirtualWorkspaceLookup(client);
 
-        boolean workspaceExists = lookup.exists("Player-ABC", "S1001");
+        boolean workspaceExists = lookup.exists(PlayerFixture.DEFAULT_UID, "S1001");
 
         assertThat(workspaceExists).isEqualTo(expectedExists);
     }
@@ -30,7 +32,7 @@ class KubernetesVirtualWorkspaceLookupTest {
         KubernetesVirtualWorkspaceLookup lookup =
                 new KubernetesVirtualWorkspaceLookup(new FakeKubernetesResourceClient());
 
-        boolean workspaceExists = lookup.exists("Player-ABC", "S1001");
+        boolean workspaceExists = lookup.exists(PlayerFixture.DEFAULT_UID, "S1001");
 
         assertThat(workspaceExists).isFalse();
     }
