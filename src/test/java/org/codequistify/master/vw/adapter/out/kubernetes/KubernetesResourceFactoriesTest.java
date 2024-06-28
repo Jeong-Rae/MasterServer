@@ -1,28 +1,25 @@
 package org.codequistify.master.vw.adapter.out.kubernetes;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.codequistify.master.shared.fixture.InstanceFixture.DEFAULT_INSTANCE_ID;
 
 import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.api.model.Service;
 import java.util.Map;
-import org.codequistify.master.shared.fixture.PlayerFixture;
-import org.codequistify.master.vw.domain.VirtualWorkspaceName;
+import org.codequistify.master.domain.stage.domain.StageImageType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Kubernetes 리소스 팩토리")
 class KubernetesResourceFactoriesTest {
     @Test
-    void 워크스페이스_이름으로_Pod를_생성합니다() {
-        VirtualWorkspaceName vwName = new VirtualWorkspaceName("S0000", PlayerFixture.DEFAULT_UID);
-        String expectedPlayerLabel = PlayerFixture.DEFAULT_UID.toLowerCase();
-        String stageLabel = "s0000";
-        String expectedResourceName = stageLabel + "-" + expectedPlayerLabel;
+    void 인스턴스_ID로_Pod_이름과_라벨을_지정합니다() {
+        String expectedResourceName = "pod-" + DEFAULT_INSTANCE_ID.value();
         int expectedPort = 8080;
         Map<String, String> expectedLabels =
-                Map.of("app", "pol", "tire", "term", "player", expectedPlayerLabel, "stage", stageLabel);
+                Map.of("app", "pol", "tier", "instance", "vw-instance-id", DEFAULT_INSTANCE_ID.value());
 
-        Pod pod = new KubernetesPodFactory().create(vwName);
+        Pod pod = new KubernetesPodFactory().create(DEFAULT_INSTANCE_ID, StageImageType.S0000);
 
         String actualResourceName = pod.getMetadata().getName();
         Map<String, String> actualLabels = pod.getMetadata().getLabels();
@@ -35,22 +32,20 @@ class KubernetesResourceFactoriesTest {
 
         assertThat(actualResourceName).isEqualTo(expectedResourceName);
         assertThat(actualLabels).containsExactlyInAnyOrderEntriesOf(expectedLabels);
-        assertThat(actualContainerName).isEqualTo(stageLabel);
+        assertThat(actualContainerName).isEqualTo("s0000");
         assertThat(actualImageName).isEqualTo("polhub/s1001:latest");
         assertThat(actualContainerPort).isEqualTo(expectedPort);
         assertThat(actualReadinessPort).isEqualTo(expectedPort);
     }
 
     @Test
-    void 워크스페이스_이름으로_Service를_생성합니다() {
-        VirtualWorkspaceName vwName = new VirtualWorkspaceName("S0000", PlayerFixture.DEFAULT_UID);
-        String expectedPlayerLabel = PlayerFixture.DEFAULT_UID.toLowerCase();
-        String stageLabel = "s0000";
-        String expectedResourceName = stageLabel + "-" + expectedPlayerLabel;
+    void 인스턴스_ID로_Service_이름과_Pod_셀렉터를_지정합니다() {
+        String expectedResourceName = "svc-" + DEFAULT_INSTANCE_ID.value();
         int expectedPort = 8080;
         Map<String, String> expectedLabels =
-                Map.of("app", "pol", "tire", "term", "player", expectedPlayerLabel, "stage", stageLabel);
-        Service service = new KubernetesServiceFactory().create(vwName);
+                Map.of("app", "pol", "tier", "instance", "vw-instance-id", DEFAULT_INSTANCE_ID.value());
+
+        Service service = new KubernetesServiceFactory().create(DEFAULT_INSTANCE_ID);
 
         String actualResourceName = service.getMetadata().getName();
         Map<String, String> actualLabels = service.getMetadata().getLabels();

@@ -15,12 +15,13 @@ public class KubernetesResourceCollector {
 
     @Scheduled(cron = "0 0 * * * ?")
     public void resourceCollection() {
-        List<String> podNamesToCleanUp = kubernetesResourceClient.findPodNamesToCleanUpAfterDeadlineExceeded();
-        podNamesToCleanUp.forEach(podName -> {
-            kubernetesResourceClient.deletePod(podName);
-            kubernetesResourceClient.deleteService(podName);
+        List<KubernetesResourceNames> resources =
+                kubernetesResourceClient.findResourcesToCleanUpAfterDeadlineExceeded();
+        resources.forEach(names -> {
+            kubernetesResourceClient.deletePod(names.pod());
+            kubernetesResourceClient.deleteService(names.service());
         });
 
-        LOGGER.info("[resourceCollection] PShell {}개 삭제 요청, List: {}", podNamesToCleanUp.size(), podNamesToCleanUp);
+        LOGGER.info("[resourceCollection] Shell {}개 삭제 요청, List: {}", resources.size(), resources);
     }
 }

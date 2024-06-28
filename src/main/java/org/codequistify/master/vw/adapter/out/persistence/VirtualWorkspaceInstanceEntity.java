@@ -6,15 +6,24 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.codequistify.master.vw.domain.InstanceId;
 import org.codequistify.master.vw.domain.InstanceStatus;
 
 @Entity
-@Table(name = "virtual_workspace_instance")
+@Table(
+        name = "virtual_workspace_instance",
+        uniqueConstraints = {
+            @UniqueConstraint(
+                    name = "uk_vw_instance_request",
+                    columnNames = {"owner_id", "stage_id", "operation", "idempotency_key"}),
+            @UniqueConstraint(name = "uk_vw_instance_replacement", columnNames = "replaced_instance_id")
+        })
 @Getter(AccessLevel.PACKAGE)
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
@@ -41,4 +50,23 @@ public class VirtualWorkspaceInstanceEntity {
 
     @Column(name = "removed_at")
     private Instant removedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "operation", updatable = false)
+    private Operation operation;
+
+    @Column(name = "idempotency_key", updatable = false)
+    private String idempotencyKey;
+
+    @Column(name = "replaced_instance_id", length = 36, updatable = false)
+    private String replacedInstanceId;
+
+    enum Operation {
+        CREATE,
+        RECREATE;
+
+        static Operation fromReplacement(InstanceId replacedInstanceId) {
+            return replacedInstanceId == null ? CREATE : RECREATE;
+        }
+    }
 }

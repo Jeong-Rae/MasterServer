@@ -12,7 +12,7 @@ class NanoIdGeneratorTest {
     void 생성한_ID는_영문_소문자와_숫자로_구성된_8자리입니다() {
         InstanceIdGenerator generator = new NanoIdGenerator();
 
-        String instanceId = generator.generate();
+        String instanceId = generator.generate().value();
 
         assertThat(instanceId).matches("[a-z0-9]{8}");
     }

@@ -10,7 +10,7 @@ import io.fabric8.kubernetes.client.KubernetesClient;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.codequistify.master.domain.stage.domain.StageImageType;
-import org.codequistify.master.vw.domain.VirtualWorkspaceName;
+import org.codequistify.master.vw.domain.InstanceId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,9 +24,8 @@ public class Fabric8KubernetesResourceClient implements KubernetesResourceClient
     private final KubernetesClient kubernetesClient;
 
     @Override
-    public void createService(StageImageType stageImage, String playerUid) {
-        VirtualWorkspaceName vwName = new VirtualWorkspaceName(stageImage.name(), playerUid);
-        Service service = serviceFactory.create(vwName);
+    public void createService(InstanceId instanceId) {
+        Service service = serviceFactory.create(instanceId);
 
         service = kubernetesClient
                 .services()
@@ -39,9 +38,8 @@ public class Fabric8KubernetesResourceClient implements KubernetesResourceClient
     }
 
     @Override
-    public void createPod(StageImageType stageImage, String playerUid) {
-        VirtualWorkspaceName vwName = new VirtualWorkspaceName(stageImage.name(), playerUid);
-        Pod pod = podFactory.create(vwName);
+    public void createPod(InstanceId instanceId, StageImageType stageImage) {
+        Pod pod = podFactory.create(instanceId, stageImage);
 
         pod = kubernetesClient.pods().inNamespace("default").resource(pod).create();
 
@@ -72,7 +70,8 @@ public class Fabric8KubernetesResourceClient implements KubernetesResourceClient
         Pod pod =
                 kubernetesClient.pods().inNamespace("default").withName(podName).get();
 
-        if (pod == null) {
+        boolean isPodUnavailable = pod == null || pod.getMetadata().getDeletionTimestamp() != null;
+        if (isPodUnavailable) {
             return false;
         }
 
@@ -88,10 +87,6 @@ public class Fabric8KubernetesResourceClient implements KubernetesResourceClient
 
         LOGGER.debug("[getPod] name : {}", pod.getMetadata().getName());
         return conditions.stream().anyMatch(this::isPodReadyConditionTrue);
-    }
-
-    private boolean isPodReadyConditionTrue(PodCondition condition) {
-        return "Ready".equals(condition.getType()) && "True".equals(condition.getStatus());
     }
 
     @Override
@@ -110,15 +105,23 @@ public class Fabric8KubernetesResourceClient implements KubernetesResourceClient
     }
 
     @Override
-    public List<String> findPodNamesToCleanUpAfterDeadlineExceeded() {
+    public List<KubernetesResourceNames> findResourcesToCleanUpAfterDeadlineExceeded() {
         PodList podList = kubernetesClient.pods().inNamespace("default").list();
 
         return podList.getItems().stream()
+                .filter(pod ->
+                        KubernetesWorkspaceLabels.isWorkspace(pod.getMetadata().getLabels()))
                 .filter(this::isPhaseFailed)
                 .filter(this::isReasonDeadlineExceeded)
                 .filter(this::hasContainerTerminatedWithError)
-                .map(pod -> pod.getMetadata().getName())
+                .map(pod -> pod.getMetadata().getLabels().get(KubernetesWorkspaceLabels.INSTANCE_ID))
+                .map(InstanceId::new)
+                .map(KubernetesResourceNames::forInstance)
                 .toList();
+    }
+
+    private boolean isPodReadyConditionTrue(PodCondition condition) {
+        return "Ready".equals(condition.getType()) && "True".equals(condition.getStatus());
     }
 
     private boolean isPhaseFailed(Pod pod) {

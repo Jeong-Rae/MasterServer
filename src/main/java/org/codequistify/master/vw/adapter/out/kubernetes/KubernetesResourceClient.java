@@ -2,11 +2,12 @@ package org.codequistify.master.vw.adapter.out.kubernetes;
 
 import java.util.List;
 import org.codequistify.master.domain.stage.domain.StageImageType;
+import org.codequistify.master.vw.domain.InstanceId;
 
 public interface KubernetesResourceClient {
-    void createService(StageImageType stageImage, String playerUid);
+    void createService(InstanceId instanceId);
 
-    void createPod(StageImageType stageImage, String playerUid);
+    void createPod(InstanceId instanceId, StageImageType stageImage);
 
     void deleteService(String serviceName);
 
@@ -22,5 +23,5 @@ public interface KubernetesResourceClient {
 
     boolean isPodReady(String podName);
 
-    List<String> findPodNamesToCleanUpAfterDeadlineExceeded();
+    List<KubernetesResourceNames> findResourcesToCleanUpAfterDeadlineExceeded();
 }

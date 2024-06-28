@@ -4,17 +4,18 @@ import java.util.List;
 import org.codequistify.master.domain.stage.domain.StageImageType;
 import org.codequistify.master.global.exception.ErrorCode;
 import org.codequistify.master.global.exception.domain.BusinessException;
+import org.codequistify.master.vw.domain.InstanceId;
 import org.springframework.http.HttpStatus;
 
 public class FakeKubernetesResourceClient implements KubernetesResourceClient {
     @Override
-    public void createService(StageImageType stageImage, String playerUid) {
-        throw new BusinessException(ErrorCode.PSHELL_UNAVAILABLE_LOCALLY, HttpStatus.NOT_IMPLEMENTED);
+    public void createService(InstanceId instanceId) {
+        throw new BusinessException(ErrorCode.SHELL_UNAVAILABLE_LOCALLY, HttpStatus.NOT_IMPLEMENTED);
     }
 
     @Override
-    public void createPod(StageImageType stageImage, String playerUid) {
-        throw new BusinessException(ErrorCode.PSHELL_UNAVAILABLE_LOCALLY, HttpStatus.NOT_IMPLEMENTED);
+    public void createPod(InstanceId instanceId, StageImageType stageImage) {
+        throw new BusinessException(ErrorCode.SHELL_UNAVAILABLE_LOCALLY, HttpStatus.NOT_IMPLEMENTED);
     }
 
     @Override
@@ -39,7 +40,7 @@ public class FakeKubernetesResourceClient implements KubernetesResourceClient {
     }
 
     @Override
-    public List<String> findPodNamesToCleanUpAfterDeadlineExceeded() {
+    public List<KubernetesResourceNames> findResourcesToCleanUpAfterDeadlineExceeded() {
         return List.of();
     }
 }

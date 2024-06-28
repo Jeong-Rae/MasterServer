@@ -5,7 +5,7 @@ import io.fabric8.kubernetes.api.model.Pod;
 import io.fabric8.kubernetes.api.model.PodBuilder;
 import java.util.Locale;
 import org.codequistify.master.domain.stage.domain.StageImageType;
-import org.codequistify.master.vw.domain.VirtualWorkspaceName;
+import org.codequistify.master.vw.domain.InstanceId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -17,14 +17,13 @@ public class KubernetesPodFactory {
     private final Logger LOGGER = LoggerFactory.getLogger(KubernetesPodFactory.class);
     private static final Long ACTIVE_DEADLINE = 10_800L;
 
-    public Pod create(VirtualWorkspaceName vwName) {
-        String stageImageCode = vwName.stageImageCode();
-        StageImageType stageImage = StageImageType.valueOf(stageImageCode.toUpperCase(Locale.ROOT));
+    public Pod create(InstanceId instanceId, StageImageType stageImage) {
+        String stageImageCode = stageImage.name().toLowerCase(Locale.ROOT);
 
         return new PodBuilder()
                 .withNewMetadata()
-                .withName(vwName.value())
-                .withLabels(KubernetesWorkspaceLabels.from(vwName))
+                .withName(KubernetesResourceNames.forInstance(instanceId).pod())
+                .withLabels(KubernetesWorkspaceLabels.from(instanceId))
                 .endMetadata()
                 .withNewSpec()
                 .addNewContainer()

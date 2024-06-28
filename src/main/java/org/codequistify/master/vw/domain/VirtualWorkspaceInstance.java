@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 public final class VirtualWorkspaceInstance {
-    private final String id;
+    private final InstanceId id;
     private final long ownerId;
     private final long stageId;
 
@@ -15,7 +15,7 @@ public final class VirtualWorkspaceInstance {
     private Instant removedAt;
 
     private VirtualWorkspaceInstance(
-            String id,
+            InstanceId id,
             long ownerId,
             long stageId,
             InstanceStatus status,
@@ -34,7 +34,7 @@ public final class VirtualWorkspaceInstance {
     public record CreationStart(VirtualWorkspaceInstance instance, InstanceEvent event) {}
 
     /** 생성 중인 인스턴스와 생성 요청 이벤트를 반환합니다. */
-    public static CreationStart beginCreation(String id, long ownerId, long stageId, Instant startedAt) {
+    public static CreationStart beginCreation(InstanceId id, long ownerId, long stageId, Instant startedAt) {
         VirtualWorkspaceInstance instance =
                 new VirtualWorkspaceInstance(id, ownerId, stageId, InstanceStatus.CREATING, startedAt, null, null);
         InstanceEvent event = new InstanceEvent(id, InstanceEvent.Type.CREATION_REQUESTED, startedAt);
@@ -42,7 +42,7 @@ public final class VirtualWorkspaceInstance {
     }
 
     public static VirtualWorkspaceInstance restore(
-            String id,
+            InstanceId id,
             long ownerId,
             long stageId,
             InstanceStatus status,
@@ -139,7 +139,7 @@ public final class VirtualWorkspaceInstance {
         return status.hasEnded();
     }
 
-    public String id() {
+    public InstanceId id() {
         return id;
     }
 

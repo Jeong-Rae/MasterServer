@@ -2,10 +2,11 @@ package org.codequistify.master.vw.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.codequistify.master.shared.fixture.DefaultFixture.BASE_INSTANT;
+import static org.codequistify.master.shared.fixture.InstanceFixture.DEFAULT_INSTANCE_ID;
 import static org.codequistify.master.vw.domain.VirtualWorkspaceInstance.CreationStart;
 
 import java.time.Instant;
-import org.codequistify.master.shared.fixture.DefaultFixture;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -13,19 +14,19 @@ import org.junit.jupiter.api.Test;
 
 @DisplayName("VW 인스턴스 생명주기")
 class VirtualWorkspaceInstanceTest {
-    private static final String INSTANCE_ID = DefaultFixture.DEFAULT_NANO_ID;
-    private static final Instant CREATION_STARTED_AT = DefaultFixture.BASE_INSTANT;
+    private static final Instant CREATION_STARTED_AT = BASE_INSTANT;
     private static final Instant PROVISIONED_AT = CREATION_STARTED_AT.plusSeconds(10);
     private static final Instant REMOVAL_STARTED_AT = PROVISIONED_AT.plusSeconds(10);
     private static final Instant CONFIRMED_AT = REMOVAL_STARTED_AT.plusSeconds(10);
 
     @Test
     void 생성을_시작하면_생성_중인_인스턴스와_생성_요청_이벤트를_반환합니다() {
-        CreationStart creationStart = VirtualWorkspaceInstance.beginCreation(INSTANCE_ID, 1L, 2L, CREATION_STARTED_AT);
+        CreationStart creationStart =
+                VirtualWorkspaceInstance.beginCreation(DEFAULT_INSTANCE_ID, 1L, 2L, CREATION_STARTED_AT);
 
         VirtualWorkspaceInstance instance = creationStart.instance();
         InstanceEvent event = creationStart.event();
-        assertThat(instance.id()).isEqualTo(INSTANCE_ID);
+        assertThat(instance.id()).isEqualTo(DEFAULT_INSTANCE_ID);
         assertThat(instance.ownerId()).isEqualTo(1L);
         assertThat(instance.stageId()).isEqualTo(2L);
         assertThat(instance.status()).isEqualTo(InstanceStatus.CREATING);
@@ -34,7 +35,8 @@ class VirtualWorkspaceInstanceTest {
         assertThat(instance.removedAt()).isEmpty();
         assertThat(instance.hasEnded()).isFalse();
         assertThat(event)
-                .isEqualTo(new InstanceEvent(INSTANCE_ID, InstanceEvent.Type.CREATION_REQUESTED, CREATION_STARTED_AT));
+                .isEqualTo(new InstanceEvent(
+                        DEFAULT_INSTANCE_ID, InstanceEvent.Type.CREATION_REQUESTED, CREATION_STARTED_AT));
     }
 
     @Nested
@@ -54,7 +56,8 @@ class VirtualWorkspaceInstanceTest {
             assertThat(instance.provisionedAt()).contains(PROVISIONED_AT);
             assertThat(instance.updatedAt()).isEqualTo(PROVISIONED_AT);
             assertThat(instance.hasEnded()).isFalse();
-            assertThat(event).isEqualTo(new InstanceEvent(INSTANCE_ID, InstanceEvent.Type.PROVISIONED, PROVISIONED_AT));
+            assertThat(event)
+                    .isEqualTo(new InstanceEvent(DEFAULT_INSTANCE_ID, InstanceEvent.Type.PROVISIONED, PROVISIONED_AT));
         }
 
         @Test
@@ -77,8 +80,8 @@ class VirtualWorkspaceInstanceTest {
             assertThat(instance.provisionedAt()).isEmpty();
             assertThat(instance.hasEnded()).isFalse();
             assertThat(event)
-                    .isEqualTo(
-                            new InstanceEvent(INSTANCE_ID, InstanceEvent.Type.REMOVAL_REQUESTED, REMOVAL_STARTED_AT));
+                    .isEqualTo(new InstanceEvent(
+                            DEFAULT_INSTANCE_ID, InstanceEvent.Type.REMOVAL_REQUESTED, REMOVAL_STARTED_AT));
         }
     }
 
@@ -101,8 +104,8 @@ class VirtualWorkspaceInstanceTest {
             assertThat(instance.removedAt()).isEmpty();
             assertThat(instance.hasEnded()).isFalse();
             assertThat(event)
-                    .isEqualTo(
-                            new InstanceEvent(INSTANCE_ID, InstanceEvent.Type.REMOVAL_REQUESTED, REMOVAL_STARTED_AT));
+                    .isEqualTo(new InstanceEvent(
+                            DEFAULT_INSTANCE_ID, InstanceEvent.Type.REMOVAL_REQUESTED, REMOVAL_STARTED_AT));
         }
 
         @Test
@@ -196,9 +199,21 @@ class VirtualWorkspaceInstanceTest {
     }
 
     @Test
+    void 기존_UUID로_인스턴스를_복원하면_ID를_그대로_보존합니다() {
+        String legacyId = "123e4567-e89b-12d3-a456-426614174000";
+        InstanceId instanceId = new InstanceId(legacyId);
+
+        VirtualWorkspaceInstance instance = VirtualWorkspaceInstance.restore(
+                instanceId, 1L, 2L, InstanceStatus.ACTIVE, PROVISIONED_AT, PROVISIONED_AT, null);
+
+        String restoredId = instance.id().value();
+        assertThat(restoredId).isEqualTo(legacyId);
+    }
+
+    @Test
     void 제거_확정_시각이_없는_제거_완료_상태는_복원할_수_없습니다() {
         assertThatThrownBy(() -> VirtualWorkspaceInstance.restore(
-                        INSTANCE_ID, 1L, 2L, InstanceStatus.REMOVED, CONFIRMED_AT, PROVISIONED_AT, null))
+                        DEFAULT_INSTANCE_ID, 1L, 2L, InstanceStatus.REMOVED, CONFIRMED_AT, PROVISIONED_AT, null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -224,6 +239,7 @@ class VirtualWorkspaceInstanceTest {
 
     private static VirtualWorkspaceInstance restoreInstance(
             InstanceStatus status, Instant updatedAt, Instant provisionedAt, Instant removedAt) {
-        return VirtualWorkspaceInstance.restore(INSTANCE_ID, 1L, 2L, status, updatedAt, provisionedAt, removedAt);
+        return VirtualWorkspaceInstance.restore(
+                DEFAULT_INSTANCE_ID, 1L, 2L, status, updatedAt, provisionedAt, removedAt);
     }
 }
