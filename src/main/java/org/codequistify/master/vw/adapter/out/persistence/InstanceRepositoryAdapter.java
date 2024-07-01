@@ -1,16 +1,13 @@
 package org.codequistify.master.vw.adapter.out.persistence;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.sql.Timestamp;
 import java.util.Calendar;
-import java.util.List;
 import java.util.Optional;
 import java.util.TimeZone;
 import lombok.RequiredArgsConstructor;
-import org.codequistify.master.vw.adapter.out.persistence.VirtualWorkspaceInstanceEntity.Operation;
 import org.codequistify.master.vw.application.port.out.VirtualWorkspaceInstanceRepository;
-import org.codequistify.master.vw.application.port.out.projection.RegisteredInstance;
-import org.codequistify.master.vw.domain.InstanceId;
-import org.codequistify.master.vw.domain.InstanceStatus;
 import org.codequistify.master.vw.domain.VirtualWorkspaceInstance;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,42 +17,34 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class InstanceRepositoryAdapter implements VirtualWorkspaceInstanceRepository {
     private final SpringDataJpaInstanceRepository instances;
+    private final SpringDataJpaCurrentInstanceRepository currentInstances;
     private final JdbcTemplate jdbcTemplate;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     @Override
-    public List<VirtualWorkspaceInstance> findConnectionCandidatesByOwnerAndStage(long ownerId, long stageId) {
-        return instances
-                .findByOwnerIdAndStageIdAndStatusNotIn(ownerId, stageId, InstanceStatus.endedStatuses())
-                .stream()
-                .map(InstancePersistenceMapper::toDomain)
-                .toList();
+    public Optional<VirtualWorkspaceInstance> findCurrentInstance(long ownerId, long stageId) {
+        return currentInstances.findCurrentInstance(ownerId, stageId).map(InstancePersistenceMapper::toDomain);
     }
 
     @Override
-    public Optional<RegisteredInstance> findRegistrationByIdempotencyKey(
-            long ownerId, long stageId, String idempotencyKey, InstanceId replacedInstanceId) {
-        Operation operation = Operation.fromReplacement(replacedInstanceId);
-        return instances.findRegistrationByIdempotencyKey(ownerId, stageId, operation, idempotencyKey);
+    public Optional<VirtualWorkspaceInstance> findCurrentInstanceForLock(long ownerId, long stageId) {
+        currentInstances.upsert(ownerId, stageId);
+        return findCurrentInstance(ownerId, stageId);
     }
 
     @Override
-    public Optional<VirtualWorkspaceInstance> findByIdAndOwner(InstanceId instanceId, long ownerId) {
-        return instances.findByIdAndOwnerId(instanceId.value(), ownerId).map(InstancePersistenceMapper::toDomain);
-    }
-
-    @Override
-    public boolean tryAdd(VirtualWorkspaceInstance instance, String idempotencyKey, InstanceId replacedInstanceId) {
-        Operation operation = Operation.fromReplacement(replacedInstanceId);
-
+    public boolean registerCurrentInstance(VirtualWorkspaceInstance instance) {
+        String instanceId = instance.id().value();
         try {
             jdbcTemplate.update(
                     """
-                    INSERT INTO virtual_workspace_instance
-                        (id, owner_id, stage_id, status, updated_at, operation, idempotency_key, replaced_instance_id)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO virtual_workspace_instance (id, owner_id, stage_id, status, updated_at)
+                    VALUES (?, ?, ?, ?, ?)
                     """,
                     statement -> {
-                        statement.setString(1, instance.id().value());
+                        statement.setString(1, instanceId);
                         statement.setLong(2, instance.ownerId());
                         statement.setLong(3, instance.stageId());
                         statement.setString(4, instance.status().name());
@@ -63,14 +52,17 @@ public class InstanceRepositoryAdapter implements VirtualWorkspaceInstanceReposi
                                 5,
                                 Timestamp.from(instance.updatedAt()),
                                 Calendar.getInstance(TimeZone.getTimeZone("UTC")));
-                        statement.setString(6, operation.name());
-                        statement.setString(7, idempotencyKey);
-                        statement.setString(8, replacedInstanceId == null ? null : replacedInstanceId.value());
                     });
-            return true;
         } catch (DuplicateKeyException exception) {
             return false;
         }
+
+        VirtualWorkspaceInstanceEntity reference =
+                entityManager.getReference(VirtualWorkspaceInstanceEntity.class, instanceId);
+        if (currentInstances.updateCurrentInstanceIfAbsent(instance.ownerId(), instance.stageId(), reference) != 1) {
+            throw new IllegalStateException("VW에 인스턴스를 배정할 수 없습니다.");
+        }
+        return true;
     }
 
     @Override

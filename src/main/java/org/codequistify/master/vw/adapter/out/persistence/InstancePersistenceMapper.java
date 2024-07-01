@@ -14,10 +14,7 @@ final class InstancePersistenceMapper {
                 instance.status(),
                 instance.updatedAt(),
                 instance.provisionedAt().orElse(null),
-                instance.removedAt().orElse(null),
-                null,
-                null,
-                null);
+                instance.removedAt().orElse(null));
     }
 
     static VirtualWorkspaceInstance toDomain(VirtualWorkspaceInstanceEntity entity) {

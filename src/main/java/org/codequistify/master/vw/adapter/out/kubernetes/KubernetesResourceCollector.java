@@ -22,6 +22,6 @@ public class KubernetesResourceCollector {
             kubernetesResourceClient.deleteService(names.service());
         });
 
-        LOGGER.info("[resourceCollection] Shell {}개 삭제 요청, List: {}", resources.size(), resources);
+        LOGGER.info("[resourceCollection] VW 삭제 요청 {}건, 리소스: {}", resources.size(), resources);
     }
 }

@@ -8,13 +8,12 @@ import org.springframework.stereotype.Component;
 @Component
 final class NanoIdGenerator implements InstanceIdGenerator {
     private static final String ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
-    private static final int LENGTH = 8;
 
     private final SecureRandom random = new SecureRandom();
 
     @Override
     public InstanceId generate() {
-        char[] id = new char[LENGTH];
+        char[] id = new char[InstanceId.LENGTH];
         for (int index = 0; index < id.length; index++) {
             id[index] = ALPHABET.charAt(random.nextInt(ALPHABET.length()));
         }

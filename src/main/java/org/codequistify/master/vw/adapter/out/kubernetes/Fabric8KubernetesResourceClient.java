@@ -7,6 +7,7 @@ import io.fabric8.kubernetes.api.model.PodStatus;
 import io.fabric8.kubernetes.api.model.Service;
 import io.fabric8.kubernetes.api.model.StatusDetails;
 import io.fabric8.kubernetes.client.KubernetesClient;
+import io.fabric8.kubernetes.client.dsl.Resource;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.codequistify.master.domain.stage.domain.StageImageType;
@@ -24,45 +25,32 @@ public class Fabric8KubernetesResourceClient implements KubernetesResourceClient
     private final KubernetesClient kubernetesClient;
 
     @Override
-    public void createService(InstanceId instanceId) {
+    public void createServiceIfAbsent(InstanceId instanceId) {
         Service service = serviceFactory.create(instanceId);
+        Resource<Service> resource =
+                kubernetesClient.services().inNamespace("default").resource(service);
 
-        service = kubernetesClient
-                .services()
-                .inNamespace("default")
-                .resource(service)
-                .create();
-
-        LOGGER.debug(
-                "[createServiceOnKubernetes] service: {}", service.getMetadata().getName());
+        Service existingOrCreated = createIfAbsent(resource);
+        LOGGER.debug("[createServiceIfAbsent] service: {}", existingOrCreated.getMetadata().getName());
     }
 
     @Override
-    public void createPod(InstanceId instanceId, StageImageType stageImage) {
+    public void createPodIfAbsent(InstanceId instanceId, StageImageType stageImage) {
         Pod pod = podFactory.create(instanceId, stageImage);
+        Resource<Pod> resource = kubernetesClient.pods().inNamespace("default").resource(pod);
 
-        pod = kubernetesClient.pods().inNamespace("default").resource(pod).create();
-
-        LOGGER.debug("[createPodOnKubernetes] pod: {}", pod.getMetadata().getName());
+        Pod existingOrCreated = createIfAbsent(resource);
+        LOGGER.debug("[createPodIfAbsent] pod: {}", existingOrCreated.getMetadata().getName());
     }
 
     @Override
-    public void deleteService(String svcName) {
-        List<StatusDetails> result = kubernetesClient
-                .services()
-                .inNamespace("default")
-                .withName(svcName)
-                .delete();
-
-        LOGGER.debug("[deleteAsyncService] result {}", result);
-    }
-
-    @Override
-    public void deletePod(String podName) {
-        List<StatusDetails> result =
-                kubernetesClient.pods().inNamespace("default").withName(podName).delete();
-
-        LOGGER.debug("[deleteAsyncPod] result {}", result);
+    public boolean existsService(String serviceName) {
+        return kubernetesClient
+                        .services()
+                        .inNamespace("default")
+                        .withName(serviceName)
+                        .get()
+                != null;
     }
 
     @Override
@@ -90,21 +78,6 @@ public class Fabric8KubernetesResourceClient implements KubernetesResourceClient
     }
 
     @Override
-    public boolean existsService(String serviceName) {
-        return kubernetesClient
-                        .services()
-                        .inNamespace("default")
-                        .withName(serviceName)
-                        .get()
-                != null;
-    }
-
-    @Override
-    public boolean existsPod(String podName) {
-        return kubernetesClient.pods().inNamespace("default").withName(podName).get() != null;
-    }
-
-    @Override
     public List<KubernetesResourceNames> findResourcesToCleanUpAfterDeadlineExceeded() {
         PodList podList = kubernetesClient.pods().inNamespace("default").list();
 
@@ -118,6 +91,33 @@ public class Fabric8KubernetesResourceClient implements KubernetesResourceClient
                 .map(InstanceId::new)
                 .map(KubernetesResourceNames::forInstance)
                 .toList();
+    }
+
+    @Override
+    public void deleteService(String svcName) {
+        List<StatusDetails> result = kubernetesClient
+                .services()
+                .inNamespace("default")
+                .withName(svcName)
+                .delete();
+
+        LOGGER.debug("[deleteAsyncService] result {}", result);
+    }
+
+    @Override
+    public void deletePod(String podName) {
+        List<StatusDetails> result =
+                kubernetesClient.pods().inNamespace("default").withName(podName).delete();
+
+        LOGGER.debug("[deleteAsyncPod] result {}", result);
+    }
+
+    private <T> T createIfAbsent(Resource<T> resource) {
+        T existing = resource.get();
+        if (existing != null) {
+            return existing;
+        }
+        return resource.createOr(ignored -> resource.require());
     }
 
     private boolean isPodReadyConditionTrue(PodCondition condition) {

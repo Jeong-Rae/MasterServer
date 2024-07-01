@@ -9,13 +9,13 @@ import org.springframework.http.HttpStatus;
 
 public class FakeKubernetesResourceClient implements KubernetesResourceClient {
     @Override
-    public void createService(InstanceId instanceId) {
-        throw new BusinessException(ErrorCode.SHELL_UNAVAILABLE_LOCALLY, HttpStatus.NOT_IMPLEMENTED);
+    public void createServiceIfAbsent(InstanceId instanceId) {
+        throw new BusinessException(ErrorCode.VIRTUAL_WORKSPACE_UNAVAILABLE_LOCALLY, HttpStatus.NOT_IMPLEMENTED);
     }
 
     @Override
-    public void createPod(InstanceId instanceId, StageImageType stageImage) {
-        throw new BusinessException(ErrorCode.SHELL_UNAVAILABLE_LOCALLY, HttpStatus.NOT_IMPLEMENTED);
+    public void createPodIfAbsent(InstanceId instanceId, StageImageType stageImage) {
+        throw new BusinessException(ErrorCode.VIRTUAL_WORKSPACE_UNAVAILABLE_LOCALLY, HttpStatus.NOT_IMPLEMENTED);
     }
 
     @Override
@@ -26,11 +26,6 @@ public class FakeKubernetesResourceClient implements KubernetesResourceClient {
 
     @Override
     public boolean existsService(String serviceName) {
-        return false;
-    }
-
-    @Override
-    public boolean existsPod(String podName) {
         return false;
     }
 

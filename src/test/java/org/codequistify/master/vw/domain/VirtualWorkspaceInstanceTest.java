@@ -199,18 +199,6 @@ class VirtualWorkspaceInstanceTest {
     }
 
     @Test
-    void 기존_UUID로_인스턴스를_복원하면_ID를_그대로_보존합니다() {
-        String legacyId = "123e4567-e89b-12d3-a456-426614174000";
-        InstanceId instanceId = new InstanceId(legacyId);
-
-        VirtualWorkspaceInstance instance = VirtualWorkspaceInstance.restore(
-                instanceId, 1L, 2L, InstanceStatus.ACTIVE, PROVISIONED_AT, PROVISIONED_AT, null);
-
-        String restoredId = instance.id().value();
-        assertThat(restoredId).isEqualTo(legacyId);
-    }
-
-    @Test
     void 제거_확정_시각이_없는_제거_완료_상태는_복원할_수_없습니다() {
         assertThatThrownBy(() -> VirtualWorkspaceInstance.restore(
                         DEFAULT_INSTANCE_ID, 1L, 2L, InstanceStatus.REMOVED, CONFIRMED_AT, PROVISIONED_AT, null))

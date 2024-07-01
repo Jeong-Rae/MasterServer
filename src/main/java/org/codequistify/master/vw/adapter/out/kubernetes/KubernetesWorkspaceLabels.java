@@ -24,7 +24,6 @@ final class KubernetesWorkspaceLabels {
         return labels != null
                 && APP_NAME.equals(labels.get(APP_LABEL))
                 && INSTANCE_TIER.equals(labels.get(TIER_LABEL))
-                && labels.get(INSTANCE_ID) != null
-                && !labels.get(INSTANCE_ID).isBlank();
+                && InstanceId.isValid(labels.get(INSTANCE_ID));
     }
 }

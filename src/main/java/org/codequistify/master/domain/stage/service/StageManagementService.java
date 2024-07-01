@@ -15,7 +15,7 @@ public interface StageManagementService {
     GradingResponse evaluateAnswer(Player player, GradingRequest request);
 
     // 다음 문제 설정 구성
-    SuccessResponse composeShell(Player player, GradingRequest request);
+    SuccessResponse composeVirtualWorkspace(Player player, GradingRequest request);
 
     // 풀이 완료 기록
     StageCompletionResponse recordStageComplete(Player player, Long stageId);
@@ -26,11 +26,8 @@ public interface StageManagementService {
     // 문제 풀이 정보 기록
     public void updateInProgressStage(Player player, GradingRequest request);
 
-
     // 스테이지 수정
     // 스테이지 문항 수정
     // 스테이지 옵션 수정
-
-
 
 }

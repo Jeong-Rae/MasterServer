@@ -13,6 +13,7 @@ public enum ErrorCode {
     INVALID_SEARCH_CRITERIA("검색 조건을 잘못 설정하였습니다.", "4104_INVALID_SEARCH_CRITERIA_ERROR"),
     PROFANITY_IN_NAME("이름에 비속어가 포함되어 있습니다.", "4105_PROFANITY_IN_NAME_ERROR"),
     DUPLICATE_NAME("중복된 이름입니다.", "4106_DUPLICATE_NAME_ERROR"),
+    INVALID_REQUEST_BODY("요청 본문이 올바르지 않습니다.", "4107_INVALID_REQUEST_BODY_ERROR"),
 
     // 계정 관련 오류
     EMAIL_ALREADY_EXISTS("이미 존재하는 이메일입니다.", "4201_EMAIL_ALREADY_EXISTS_ERROR"),
@@ -35,13 +36,13 @@ public enum ErrorCode {
     STAGE_NOT_FOUND("존재하지 않는 단계입니다.", "4501_STAGE_NOT_FOUND_ERROR"),
     QUESTION_NOT_FOUND("존재하지 않는 문항입니다.", "4502_QUESTION_NOT_FOUND_ERROR"),
     STAGE_PROGRESS_NOT_FOUND("진행 상황이 존재하지 않습니다.", "4503_TAGE_PROGRESS_NOT_FOUND_ERROR"),
-    // 터미널 관련 오류
-    INVALID_HEADER("올바르지 않은 헤더 정보입니다.", "4601_INVALID_HEADER_ERROR"),
-    SHELL_NOT_FOUND("존재하지 Shell 정보입니다", "4602_SHELL_NOT_FOUND"),
-    SHELL_CREATE_FAILED("Shell 생성에 실패하였습니다", "46023_SHELL_CREATE_FAILED"),
-    SHELL_UNAVAILABLE_LOCALLY("로컬 환경에서는 터미널을 생성할 수 없습니다.", "4604_SHELL_UNAVAILABLE_LOCALLY"),
+    // VW 관련 오류
+    VIRTUAL_WORKSPACE_NOT_CONNECTABLE("작업공간에 접속할 수 없습니다.", "4602_VIRTUAL_WORKSPACE_NOT_CONNECTABLE"),
+    VIRTUAL_WORKSPACE_UNAVAILABLE_LOCALLY(
+            "로컬 쿠버네티스 클라이언트에서는 작업공간을 생성할 수 없습니다.", "4604_VIRTUAL_WORKSPACE_UNAVAILABLE_LOCALLY"),
     //
     FAIL_PROCEED("프로세스 실행중 문제가 발생하였습니다.", "5000_FAIL_PROCESSED_ERROR"),
+    INSTANCE_REGISTRATION_FAILED("인스턴스 등록에 실패했습니다.", "5001_INSTANCE_REGISTRATION_FAILED"),
     // 정상
     SUCCESS("SUCCESS", "2000_SUCCESS_OK");
 

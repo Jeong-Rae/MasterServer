@@ -1,7 +1,6 @@
 package org.codequistify.master.global.filter;
 
 import java.util.Arrays;
-import org.codequistify.master.shared.http.IdempotencyKey;
 import org.springframework.stereotype.Component;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -24,8 +23,7 @@ public class CustomCorsFilter extends CorsFilter {
                 "https://test.www.pol.or.kr",
                 "https://api.pol.or.kr")); // 허용할 출처
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH")); // 허용할 HTTP 메소드
-        configuration.setAllowedHeaders(
-                Arrays.asList("Content-Type", "Accept", "Authorization", "X-Real-IP", IdempotencyKey.HEADER_NAME));
+        configuration.setAllowedHeaders(Arrays.asList("Content-Type", "Accept", "Authorization", "X-Real-IP"));
         configuration.setAllowCredentials(true); // 쿠키 및 인증 정보 허용 설정
         configuration.setMaxAge(3600L); // 사전 요청 캐시 시간
 
