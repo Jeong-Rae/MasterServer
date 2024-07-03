@@ -1,5 +1,6 @@
 package org.codequistify.master.vw.adapter.out.persistence;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
@@ -18,7 +19,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CurrentInstanceEntity {
     @Id
-    private long ownerId;
+    @Column(length = 36)
+    private String ownerId;
 
     @Id
     private long stageId;
@@ -30,7 +32,7 @@ public class CurrentInstanceEntity {
     @EqualsAndHashCode
     @NoArgsConstructor
     public static class Key implements Serializable {
-        private long ownerId;
+        private String ownerId;
         private long stageId;
     }
 }

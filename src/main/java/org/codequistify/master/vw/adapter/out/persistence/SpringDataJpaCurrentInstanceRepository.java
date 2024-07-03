@@ -16,7 +16,7 @@ interface SpringDataJpaCurrentInstanceRepository extends Repository<CurrentInsta
                     ON DUPLICATE KEY UPDATE owner_id = virtual_workspace.owner_id
                     """,
             nativeQuery = true)
-    void upsert(@Param("ownerId") long ownerId, @Param("stageId") long stageId);
+    void upsert(@Param("ownerId") String ownerId, @Param("stageId") long stageId);
 
     @Query(
             """
@@ -27,7 +27,7 @@ interface SpringDataJpaCurrentInstanceRepository extends Repository<CurrentInsta
                 AND i.ownerId = assignment.ownerId AND i.stageId = assignment.stageId
             """)
     Optional<VirtualWorkspaceInstanceEntity> findCurrentInstance(
-            @Param("ownerId") long ownerId, @Param("stageId") long stageId);
+            @Param("ownerId") String ownerId, @Param("stageId") long stageId);
 
     @Modifying
     @Query(
@@ -38,7 +38,7 @@ interface SpringDataJpaCurrentInstanceRepository extends Repository<CurrentInsta
                 AND assignment.currentInstance IS NULL
             """)
     int updateCurrentInstanceIfAbsent(
-            @Param("ownerId") long ownerId,
+            @Param("ownerId") String ownerId,
             @Param("stageId") long stageId,
             @Param("instance") VirtualWorkspaceInstanceEntity instance);
 }

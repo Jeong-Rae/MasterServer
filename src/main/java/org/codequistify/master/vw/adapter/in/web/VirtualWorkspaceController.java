@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.codequistify.master.domain.player.domain.Player;
+import org.codequistify.master.authn.domain.AuthenticatedPlayer;
 import org.codequistify.master.global.aspect.LogMonitoring;
 import org.codequistify.master.vw.adapter.in.web.dto.OpenVirtualWorkspaceRequest;
 import org.codequistify.master.vw.adapter.in.web.dto.OpenVirtualWorkspaceResponse;
@@ -32,8 +32,10 @@ public class VirtualWorkspaceController {
     @PostMapping("/vw")
     @LogMonitoring
     public ResponseEntity<OpenVirtualWorkspaceResponse> open(
-            @AuthenticationPrincipal Player player, @Valid @RequestBody OpenVirtualWorkspaceRequest request) {
-        OpenVirtualWorkspaceResult result = openVirtualWorkspace.execute(player.getId(), request.stageId());
+            @AuthenticationPrincipal AuthenticatedPlayer player,
+            @Valid @RequestBody OpenVirtualWorkspaceRequest request) {
+        OpenVirtualWorkspaceResult result =
+                openVirtualWorkspace.execute(player.playerId().value(), request.stageId());
         OpenVirtualWorkspaceResponse response = new OpenVirtualWorkspaceResponse(result.ready());
         if (!result.ready()) {
             return ResponseEntity.accepted().body(response);
@@ -45,8 +47,9 @@ public class VirtualWorkspaceController {
     @GetMapping("/vw/{stageId}/access")
     @LogMonitoring
     public ResponseEntity<VirtualWorkspaceUrlResponse> getAccessUrl(
-            @AuthenticationPrincipal Player player, @PathVariable("stageId") long stageId) {
-        VirtualWorkspaceUrlResult access = getOpendVirtualWorkspaceUrl.execute(player.getId(), stageId);
+            @AuthenticationPrincipal AuthenticatedPlayer player, @PathVariable("stageId") long stageId) {
+        VirtualWorkspaceUrlResult access =
+                getOpendVirtualWorkspaceUrl.execute(player.playerId().value(), stageId);
         VirtualWorkspaceUrlResponse response = new VirtualWorkspaceUrlResponse(access.url());
         return ResponseEntity.ok(response);
     }

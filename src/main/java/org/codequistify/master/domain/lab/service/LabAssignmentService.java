@@ -2,7 +2,6 @@ package org.codequistify.master.domain.lab.service;
 
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
-import org.codequistify.master.domain.stage.domain.StageImageType;
 import org.codequistify.master.domain.stage.dto.StageActionRequest;
 import org.codequistify.master.global.aspect.LogExecutionTime;
 import org.codequistify.master.global.exception.ErrorCode;
@@ -11,7 +10,6 @@ import org.codequistify.master.global.util.SuccessResponse;
 import org.codequistify.master.shared.http.UriQuery;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Bean;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpServerErrorException;
@@ -25,18 +23,10 @@ public class LabAssignmentService {
     private final Logger LOGGER = LoggerFactory.getLogger(LabAssignmentService.class);
     private final String NAMESPACE = "default";
 
-    @Bean
-    public void testA() {
-        String stageCode = StageImageType.S1015.name();
-        String uid = "pol-bdbeej-gj5antzprz";
-        System.out.println(assignmentUri("/grade", stageCode, uid));
-        System.out.println(assignmentUri("/compose", stageCode, uid));
-    }
-
     @LogExecutionTime
     public ResponseEntity<SuccessResponse> sendGradingRequest(
-            String stageCode, String uid, StageActionRequest request) {
-        URI url = assignmentUri("/grade", stageCode, uid);
+            String stageCode, String playerId, StageActionRequest request) {
+        URI url = assignmentUri("/grade", stageCode, playerId);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -69,8 +59,8 @@ public class LabAssignmentService {
 
     @LogExecutionTime
     public ResponseEntity<SuccessResponse> sendComposeRequest(
-            String stageCode, String uid, StageActionRequest request) {
-        URI url = assignmentUri("/compose", stageCode, uid);
+            String stageCode, String playerId, StageActionRequest request) {
+        URI url = assignmentUri("/compose", stageCode, playerId);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -87,9 +77,9 @@ public class LabAssignmentService {
         return response;
     }
 
-    private URI assignmentUri(String path, String stageCode, String uid) {
+    private URI assignmentUri(String path, String stageCode, String playerId) {
         UriQuery query = UriQuery.of(
-                new UriQuery.Parameter("uid", uid), new UriQuery.Parameter("stage", stageCode.toLowerCase()));
+                new UriQuery.Parameter("playerId", playerId), new UriQuery.Parameter("stage", stageCode.toLowerCase()));
         return URI.create(query.appendTo("https://lab.pol.or.kr" + path));
     }
 }

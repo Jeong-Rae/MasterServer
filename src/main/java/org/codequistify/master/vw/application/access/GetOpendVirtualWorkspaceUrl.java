@@ -1,5 +1,6 @@
 package org.codequistify.master.vw.application.access;
 
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.codequistify.master.global.exception.ErrorCode;
 import org.codequistify.master.global.exception.domain.BusinessException;
@@ -18,7 +19,7 @@ public class GetOpendVirtualWorkspaceUrl implements GetOpendVirtualWorkspaceUrlU
 
     @Override
     @Transactional(readOnly = true)
-    public VirtualWorkspaceUrlResult execute(long ownerId, long stageId) {
+    public VirtualWorkspaceUrlResult execute(UUID ownerId, long stageId) {
         return instances
                 .findCurrentInstance(ownerId, stageId)
                 .filter(accessReadiness::isReady)

@@ -2,8 +2,6 @@ package org.codequistify.master.domain.stage.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.codequistify.master.domain.lab.service.LabAssignmentService;
-import org.codequistify.master.domain.player.domain.Player;
-import org.codequistify.master.domain.player.service.PlayerProfileService;
 import org.codequistify.master.domain.stage.convertoer.QuestionConverter;
 import org.codequistify.master.domain.stage.convertoer.StageConverter;
 import org.codequistify.master.domain.stage.domain.*;
@@ -15,6 +13,9 @@ import org.codequistify.master.domain.stage.service.StageManagementService;
 import org.codequistify.master.global.exception.ErrorCode;
 import org.codequistify.master.global.exception.domain.BusinessException;
 import org.codequistify.master.global.util.SuccessResponse;
+import org.codequistify.master.player.application.port.in.PlayerCommands;
+import org.codequistify.master.player.application.port.in.PlayerQuery;
+import org.codequistify.master.player.domain.PlayerId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -29,7 +30,8 @@ public class StageManagementServiceImpl implements StageManagementService {
     private final CompletedStageRepository completedStageRepository;
 
     private final LabAssignmentService labAssignmentService;
-    private final PlayerProfileService playerProfileService;
+    private final PlayerQuery playerQuery;
+    private final PlayerCommands playerCommands;
 
     private final StageConverter stageConverter;
     private final QuestionConverter questionConverter;
@@ -47,7 +49,7 @@ public class StageManagementServiceImpl implements StageManagementService {
 
     @Override
     @Transactional
-    public GradingResponse evaluateAnswer(Player player, GradingRequest request) {
+    public GradingResponse evaluateAnswer(PlayerId playerId, GradingRequest request) {
         Question question = questionRepository
                 .findByStageIdAndIndex(request.stageId(), request.questionIndex())
                 .orElseThrow(() -> {
@@ -62,7 +64,7 @@ public class StageManagementServiceImpl implements StageManagementService {
         boolean isCorrect;
         if (question.getAnswerType().equals(AnswerType.PRACTICAL)) {
             Stage stage = question.getStage();
-            isCorrect = this.evaluatePracticalAnswerCorrectness(player, stage, request);
+            isCorrect = this.evaluatePracticalAnswerCorrectness(playerId, stage, request);
         } else {
             isCorrect = this.evaluateStandardAnswerCorrectness(question, request);
         }
@@ -84,13 +86,13 @@ public class StageManagementServiceImpl implements StageManagementService {
         return correctAnswer.equalsIgnoreCase(request.answer());
     }
 
-    private boolean evaluatePracticalAnswerCorrectness(Player player, Stage stage, GradingRequest request) {
+    private boolean evaluatePracticalAnswerCorrectness(PlayerId playerId, Stage stage, GradingRequest request) {
         StageActionRequest stageActionRequest =
                 new StageActionRequest(stage.getStageImage().name(), request.questionIndex());
 
         SuccessResponse response = labAssignmentService
                 .sendGradingRequest(
-                        stage.getStageImage().name(), player.getUid().toLowerCase(), stageActionRequest)
+                        stage.getStageImage().name(), playerId.value().toString(), stageActionRequest)
                 .getBody();
 
         return response.success();
@@ -99,7 +101,7 @@ public class StageManagementServiceImpl implements StageManagementService {
     // compose 메서드
     @Override
     @Transactional
-    public SuccessResponse composeVirtualWorkspace(Player player, GradingRequest request) {
+    public SuccessResponse composeVirtualWorkspace(PlayerId playerId, GradingRequest request) {
         Question question = questionRepository
                 .findByStageIdAndIndex(request.stageId(), request.questionIndex())
                 .orElseThrow(() -> {
@@ -117,7 +119,7 @@ public class StageManagementServiceImpl implements StageManagementService {
 
         SuccessResponse response = labAssignmentService
                 .sendComposeRequest(
-                        stage.getStageImage().name(), player.getUid().toLowerCase(), stageActionRequest)
+                        stage.getStageImage().name(), playerId.value().toString(), stageActionRequest)
                 .getBody();
 
         return response;
@@ -126,22 +128,23 @@ public class StageManagementServiceImpl implements StageManagementService {
     // 스테이지 클리어 기록
     @Override
     @Transactional
-    public StageCompletionResponse recordStageComplete(Player player, Long stageId) {
+    public StageCompletionResponse recordStageComplete(PlayerId playerId, Long stageId) {
         Stage stage = stageRepository.findById(stageId).orElseThrow(() -> {
             LOGGER.info("[recordStageComplete] {}}, stage: {}", ErrorCode.STAGE_NOT_FOUND.getMessage(), stageId);
             return new BusinessException(ErrorCode.STAGE_NOT_FOUND, HttpStatus.NOT_FOUND);
         });
 
+        playerQuery.requirePlayer(playerId);
         CompletedStage completedStage;
-        if (!completedStageRepository.existsByPlayerIdAndStageId(player.getId(), stageId)) {
+        if (!completedStageRepository.existsByPlayerIdAndStageId(playerId.toBytes(), stageId)) {
             completedStage = CompletedStage.builder()
-                    .player(player)
+                    .playerId(playerId)
                     .stage(stage)
                     .status(CompletedStatus.COMPLETED)
                     .build();
         } else {
             completedStage = completedStageRepository
-                    .findByPlayerIdAndStageId(player.getId(), stageId)
+                    .findByPlayerIdAndStageId(playerId.toBytes(), stageId)
                     .orElseThrow(() -> {
                         LOGGER.info(
                                 "[updateInProgressStage] {}, stage: {}",
@@ -154,19 +157,21 @@ public class StageManagementServiceImpl implements StageManagementService {
         completedStage.updateQuestionIndex(stage.getQuestionCount());
         completedStage = completedStageRepository.save(completedStage);
 
-        int updatedExp = playerProfileService.increaseExp(
-                player, stage.getDifficultyLevel().getExp());
+        int updatedExp =
+                playerCommands.increaseExp(playerId, stage.getDifficultyLevel().getExp());
 
-        StageCompletionResponse response = new StageCompletionResponse(
-                player.getExp(), player.getExp() / LEVEL_STEP_SIZE, updatedExp, updatedExp / LEVEL_STEP_SIZE);
+        int updatedLevel = updatedExp / LEVEL_STEP_SIZE;
+        // 기존 응답은 previous/current 필드에 모두 적립 후 값을 담는다.
+        StageCompletionResponse response =
+                new StageCompletionResponse(updatedExp, updatedLevel, updatedExp, updatedLevel);
 
-        LOGGER.info("[recordStageComplete] player: {}, {} 클리어", player.getUid(), stageId);
+        LOGGER.info("[recordStageComplete] player: {}, {} 클리어", playerId.value(), stageId);
         return response;
     }
 
     @Transactional
-    public void recordInProgressStageInit(Player player, GradingRequest request) {
-        if (completedStageRepository.existsByPlayerIdAndStageId(player.getId(), request.stageId())) {
+    public void recordInProgressStageInit(PlayerId playerId, GradingRequest request) {
+        if (completedStageRepository.existsByPlayerIdAndStageId(playerId.toBytes(), request.stageId())) {
             return;
         }
 
@@ -176,8 +181,9 @@ public class StageManagementServiceImpl implements StageManagementService {
             return new BusinessException(ErrorCode.STAGE_NOT_FOUND, HttpStatus.NOT_FOUND);
         });
 
+        playerQuery.requirePlayer(playerId);
         CompletedStage completedStage = CompletedStage.builder()
-                .player(player)
+                .playerId(playerId)
                 .stage(stage)
                 .status(CompletedStatus.IN_PROGRESS)
                 .build();
@@ -190,9 +196,9 @@ public class StageManagementServiceImpl implements StageManagementService {
     }
 
     @Transactional
-    public void updateInProgressStage(Player player, GradingRequest request) {
+    public void updateInProgressStage(PlayerId playerId, GradingRequest request) {
         CompletedStage completedStage = completedStageRepository
-                .findByPlayerIdAndStageId(player.getId(), request.stageId())
+                .findByPlayerIdAndStageId(playerId.toBytes(), request.stageId())
                 .orElseThrow(() -> {
                     LOGGER.info(
                             "[updateInProgressStage] {}, stage: {}",

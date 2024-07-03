@@ -1,10 +1,11 @@
 package org.codequistify.master.vw.application.port.out;
 
 import java.util.Optional;
+import java.util.UUID;
 import org.codequistify.master.vw.domain.VirtualWorkspaceInstance;
 
 public interface VirtualWorkspaceInstanceRepository {
-    Optional<VirtualWorkspaceInstance> findCurrentInstance(long ownerId, long stageId);
+    Optional<VirtualWorkspaceInstance> findCurrentInstance(UUID ownerId, long stageId);
 
     /**
      * VW 행을 확보하고 트랜잭션이 끝날 때까지 잠근 뒤 배정된 인스턴스를 조회합니다.
@@ -13,7 +14,7 @@ public interface VirtualWorkspaceInstanceRepository {
      *   <li>{@code return Optional.empty():} VW에 배정된 인스턴스 없음</li>
      * </ul>
      */
-    Optional<VirtualWorkspaceInstance> findCurrentInstanceForLock(long ownerId, long stageId);
+    Optional<VirtualWorkspaceInstance> findCurrentInstanceForLock(UUID ownerId, long stageId);
 
     /**
      * VW 행을 잠근 트랜잭션에서 새 인스턴스를 저장하고 VW에 배정합니다.

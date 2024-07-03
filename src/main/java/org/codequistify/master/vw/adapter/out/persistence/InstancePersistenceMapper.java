@@ -1,5 +1,7 @@
 package org.codequistify.master.vw.adapter.out.persistence;
 
+import java.time.Instant;
+import java.util.UUID;
 import org.codequistify.master.vw.domain.InstanceId;
 import org.codequistify.master.vw.domain.VirtualWorkspaceInstance;
 
@@ -7,20 +9,22 @@ final class InstancePersistenceMapper {
     private InstancePersistenceMapper() {}
 
     static VirtualWorkspaceInstanceEntity toEntity(VirtualWorkspaceInstance instance) {
+        Instant provisionedAt = instance.hasProvisionedAt() ? instance.provisionedAt() : null;
+        Instant removedAt = instance.hasRemovedAt() ? instance.removedAt() : null;
         return new VirtualWorkspaceInstanceEntity(
                 instance.id().value(),
-                instance.ownerId(),
+                instance.ownerId().toString(),
                 instance.stageId(),
                 instance.status(),
                 instance.updatedAt(),
-                instance.provisionedAt().orElse(null),
-                instance.removedAt().orElse(null));
+                provisionedAt,
+                removedAt);
     }
 
     static VirtualWorkspaceInstance toDomain(VirtualWorkspaceInstanceEntity entity) {
         return VirtualWorkspaceInstance.restore(
                 new InstanceId(entity.getId()),
-                entity.getOwnerId(),
+                UUID.fromString(entity.getOwnerId()),
                 entity.getStageId(),
                 entity.getStatus(),
                 entity.getUpdatedAt(),

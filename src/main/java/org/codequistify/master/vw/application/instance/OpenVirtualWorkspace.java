@@ -3,6 +3,7 @@ package org.codequistify.master.vw.application.instance;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.codequistify.master.global.exception.ErrorCode;
 import org.codequistify.master.global.exception.domain.BusinessException;
@@ -33,7 +34,7 @@ public class OpenVirtualWorkspace implements OpenVirtualWorkspaceUseCase {
 
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public OpenVirtualWorkspaceResult execute(long ownerId, long stageId) {
+    public OpenVirtualWorkspaceResult execute(UUID ownerId, long stageId) {
         String stageCode = stageImageCodeLookup.getImageCode(stageId);
         VirtualWorkspaceInstance instance =
                 Objects.requireNonNull(transactions.execute(transaction -> reserveCurrentInstance(ownerId, stageId)));
@@ -47,7 +48,7 @@ public class OpenVirtualWorkspace implements OpenVirtualWorkspaceUseCase {
         return new OpenVirtualWorkspaceResult(ready);
     }
 
-    private VirtualWorkspaceInstance reserveCurrentInstance(long ownerId, long stageId) {
+    private VirtualWorkspaceInstance reserveCurrentInstance(UUID ownerId, long stageId) {
         Optional<VirtualWorkspaceInstance> current = instances.findCurrentInstanceForLock(ownerId, stageId);
         if (current.isPresent()) {
             return current.get();

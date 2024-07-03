@@ -24,8 +24,8 @@ public class VirtualWorkspaceInstanceEntity {
     @Column(name = "id", length = InstanceId.LENGTH, nullable = false, updatable = false)
     private String id;
 
-    @Column(name = "owner_id", nullable = false, updatable = false)
-    private long ownerId;
+    @Column(name = "owner_id", length = 36, nullable = false, updatable = false)
+    private String ownerId;
 
     @Column(name = "stage_id", nullable = false, updatable = false)
     private long stageId;

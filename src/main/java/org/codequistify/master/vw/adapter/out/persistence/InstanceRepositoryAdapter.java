@@ -6,6 +6,7 @@ import java.sql.Timestamp;
 import java.util.Calendar;
 import java.util.Optional;
 import java.util.TimeZone;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.codequistify.master.vw.application.port.out.VirtualWorkspaceInstanceRepository;
 import org.codequistify.master.vw.domain.VirtualWorkspaceInstance;
@@ -24,13 +25,15 @@ public class InstanceRepositoryAdapter implements VirtualWorkspaceInstanceReposi
     private EntityManager entityManager;
 
     @Override
-    public Optional<VirtualWorkspaceInstance> findCurrentInstance(long ownerId, long stageId) {
-        return currentInstances.findCurrentInstance(ownerId, stageId).map(InstancePersistenceMapper::toDomain);
+    public Optional<VirtualWorkspaceInstance> findCurrentInstance(UUID ownerId, long stageId) {
+        return currentInstances
+                .findCurrentInstance(ownerId.toString(), stageId)
+                .map(InstancePersistenceMapper::toDomain);
     }
 
     @Override
-    public Optional<VirtualWorkspaceInstance> findCurrentInstanceForLock(long ownerId, long stageId) {
-        currentInstances.upsert(ownerId, stageId);
+    public Optional<VirtualWorkspaceInstance> findCurrentInstanceForLock(UUID ownerId, long stageId) {
+        currentInstances.upsert(ownerId.toString(), stageId);
         return findCurrentInstance(ownerId, stageId);
     }
 
@@ -45,7 +48,7 @@ public class InstanceRepositoryAdapter implements VirtualWorkspaceInstanceReposi
                     """,
                     statement -> {
                         statement.setString(1, instanceId);
-                        statement.setLong(2, instance.ownerId());
+                        statement.setString(2, instance.ownerId().toString());
                         statement.setLong(3, instance.stageId());
                         statement.setString(4, instance.status().name());
                         statement.setTimestamp(
@@ -59,7 +62,8 @@ public class InstanceRepositoryAdapter implements VirtualWorkspaceInstanceReposi
 
         VirtualWorkspaceInstanceEntity reference =
                 entityManager.getReference(VirtualWorkspaceInstanceEntity.class, instanceId);
-        if (currentInstances.updateCurrentInstanceIfAbsent(instance.ownerId(), instance.stageId(), reference) != 1) {
+        if (currentInstances.updateCurrentInstanceIfAbsent(instance.ownerId().toString(), instance.stageId(), reference)
+                != 1) {
             throw new IllegalStateException("VW에 인스턴스를 배정할 수 없습니다.");
         }
         return true;

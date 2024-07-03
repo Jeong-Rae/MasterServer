@@ -5,9 +5,11 @@ import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.ToString;
-import org.codequistify.master.domain.player.domain.Player;
 import org.codequistify.master.global.util.BaseTimeEntity;
+import org.codequistify.master.player.domain.PlayerId;
 import org.hibernate.annotations.ColumnDefault;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @ToString(exclude = "stage")
 @Getter
@@ -18,9 +20,9 @@ public class CompletedStage extends BaseTimeEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "player_id")
-    private Player player;
+    @JdbcTypeCode(SqlTypes.BINARY)
+    @Column(name = "player_id", length = PlayerId.BYTE_LENGTH)
+    private byte[] playerId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "stage_id")
@@ -47,8 +49,8 @@ public class CompletedStage extends BaseTimeEntity {
     }
 
     @Builder
-    public CompletedStage(Player player, Stage stage, CompletedStatus status) {
-        this.player = player;
+    public CompletedStage(PlayerId playerId, Stage stage, CompletedStatus status) {
+        this.playerId = playerId.toBytes();
         this.stage = stage;
         this.status = status;
     }

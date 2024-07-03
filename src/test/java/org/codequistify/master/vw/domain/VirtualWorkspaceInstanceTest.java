@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.codequistify.master.shared.fixture.DefaultFixture.BASE_INSTANT;
 import static org.codequistify.master.shared.fixture.InstanceFixture.DEFAULT_INSTANCE_ID;
+import static org.codequistify.master.shared.fixture.PlayerFixture.DEFAULT_PLAYER_ID;
 import static org.codequistify.master.vw.domain.VirtualWorkspaceInstance.CreationStart;
 
 import java.time.Instant;
@@ -22,17 +23,17 @@ class VirtualWorkspaceInstanceTest {
     @Test
     void 생성을_시작하면_생성_중인_인스턴스와_생성_요청_이벤트를_반환합니다() {
         CreationStart creationStart =
-                VirtualWorkspaceInstance.beginCreation(DEFAULT_INSTANCE_ID, 1L, 2L, CREATION_STARTED_AT);
+                VirtualWorkspaceInstance.beginCreation(DEFAULT_INSTANCE_ID, DEFAULT_PLAYER_ID, 2L, CREATION_STARTED_AT);
 
         VirtualWorkspaceInstance instance = creationStart.instance();
         InstanceEvent event = creationStart.event();
         assertThat(instance.id()).isEqualTo(DEFAULT_INSTANCE_ID);
-        assertThat(instance.ownerId()).isEqualTo(1L);
+        assertThat(instance.ownerId()).isEqualTo(DEFAULT_PLAYER_ID);
         assertThat(instance.stageId()).isEqualTo(2L);
         assertThat(instance.status()).isEqualTo(InstanceStatus.CREATING);
         assertThat(instance.updatedAt()).isEqualTo(CREATION_STARTED_AT);
-        assertThat(instance.provisionedAt()).isEmpty();
-        assertThat(instance.removedAt()).isEmpty();
+        assertThatThrownBy(instance::provisionedAt).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(instance::removedAt).isInstanceOf(IllegalStateException.class);
         assertThat(instance.hasEnded()).isFalse();
         assertThat(event)
                 .isEqualTo(new InstanceEvent(
@@ -53,7 +54,7 @@ class VirtualWorkspaceInstanceTest {
             InstanceEvent event = instance.confirmReady(PROVISIONED_AT);
 
             assertThat(instance.status()).isEqualTo(InstanceStatus.ACTIVE);
-            assertThat(instance.provisionedAt()).contains(PROVISIONED_AT);
+            assertThat(instance.provisionedAt()).isEqualTo(PROVISIONED_AT);
             assertThat(instance.updatedAt()).isEqualTo(PROVISIONED_AT);
             assertThat(instance.hasEnded()).isFalse();
             assertThat(event)
@@ -66,8 +67,8 @@ class VirtualWorkspaceInstanceTest {
 
             assertThat(instance.status()).isEqualTo(InstanceStatus.CREATION_FAILED);
             assertThat(instance.updatedAt()).isEqualTo(CONFIRMED_AT);
-            assertThat(instance.provisionedAt()).isEmpty();
-            assertThat(instance.removedAt()).isEmpty();
+            assertThatThrownBy(instance::provisionedAt).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(instance::removedAt).isInstanceOf(IllegalStateException.class);
             assertThat(instance.hasEnded()).isTrue();
         }
 
@@ -77,7 +78,7 @@ class VirtualWorkspaceInstanceTest {
 
             assertThat(instance.status()).isEqualTo(InstanceStatus.REMOVING);
             assertThat(instance.updatedAt()).isEqualTo(REMOVAL_STARTED_AT);
-            assertThat(instance.provisionedAt()).isEmpty();
+            assertThatThrownBy(instance::provisionedAt).isInstanceOf(IllegalStateException.class);
             assertThat(instance.hasEnded()).isFalse();
             assertThat(event)
                     .isEqualTo(new InstanceEvent(
@@ -100,8 +101,8 @@ class VirtualWorkspaceInstanceTest {
 
             assertThat(instance.status()).isEqualTo(InstanceStatus.REMOVING);
             assertThat(instance.updatedAt()).isEqualTo(REMOVAL_STARTED_AT);
-            assertThat(instance.provisionedAt()).contains(PROVISIONED_AT);
-            assertThat(instance.removedAt()).isEmpty();
+            assertThat(instance.provisionedAt()).isEqualTo(PROVISIONED_AT);
+            assertThatThrownBy(instance::removedAt).isInstanceOf(IllegalStateException.class);
             assertThat(instance.hasEnded()).isFalse();
             assertThat(event)
                     .isEqualTo(new InstanceEvent(
@@ -130,8 +131,8 @@ class VirtualWorkspaceInstanceTest {
             instance.confirmRemoval(CONFIRMED_AT);
 
             assertThat(instance.status()).isEqualTo(InstanceStatus.REMOVED);
-            assertThat(instance.provisionedAt()).contains(PROVISIONED_AT);
-            assertThat(instance.removedAt()).contains(CONFIRMED_AT);
+            assertThat(instance.provisionedAt()).isEqualTo(PROVISIONED_AT);
+            assertThat(instance.removedAt()).isEqualTo(CONFIRMED_AT);
             assertThat(instance.updatedAt()).isEqualTo(CONFIRMED_AT);
             assertThat(instance.hasEnded()).isTrue();
         }
@@ -167,8 +168,8 @@ class VirtualWorkspaceInstanceTest {
 
             assertThat(instance.status()).isEqualTo(InstanceStatus.CREATION_FAILED);
             assertThat(instance.updatedAt()).isEqualTo(CONFIRMED_AT);
-            assertThat(instance.provisionedAt()).isEmpty();
-            assertThat(instance.removedAt()).isEmpty();
+            assertThatThrownBy(instance::provisionedAt).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(instance::removedAt).isInstanceOf(IllegalStateException.class);
             assertThat(instance.hasEnded()).isTrue();
         }
 
@@ -184,7 +185,7 @@ class VirtualWorkspaceInstanceTest {
             assertThatThrownBy(() -> instance.confirmReady(CONFIRMED_AT)).isInstanceOf(IllegalStateException.class);
 
             assertThat(instance.status()).isEqualTo(InstanceStatus.REMOVING);
-            assertThat(instance.provisionedAt()).isEmpty();
+            assertThatThrownBy(instance::provisionedAt).isInstanceOf(IllegalStateException.class);
         }
     }
 
@@ -195,13 +196,19 @@ class VirtualWorkspaceInstanceTest {
         assertThatThrownBy(() -> instance.confirmRemoval(CONFIRMED_AT.plusSeconds(10)))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(instance.removedAt()).contains(CONFIRMED_AT);
+        assertThat(instance.removedAt()).isEqualTo(CONFIRMED_AT);
     }
 
     @Test
     void 제거_확정_시각이_없는_제거_완료_상태는_복원할_수_없습니다() {
         assertThatThrownBy(() -> VirtualWorkspaceInstance.restore(
-                        DEFAULT_INSTANCE_ID, 1L, 2L, InstanceStatus.REMOVED, CONFIRMED_AT, PROVISIONED_AT, null))
+                        DEFAULT_INSTANCE_ID,
+                        DEFAULT_PLAYER_ID,
+                        2L,
+                        InstanceStatus.REMOVED,
+                        CONFIRMED_AT,
+                        PROVISIONED_AT,
+                        null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -228,6 +235,6 @@ class VirtualWorkspaceInstanceTest {
     private static VirtualWorkspaceInstance restoreInstance(
             InstanceStatus status, Instant updatedAt, Instant provisionedAt, Instant removedAt) {
         return VirtualWorkspaceInstance.restore(
-                DEFAULT_INSTANCE_ID, 1L, 2L, status, updatedAt, provisionedAt, removedAt);
+                DEFAULT_INSTANCE_ID, DEFAULT_PLAYER_ID, 2L, status, updatedAt, provisionedAt, removedAt);
     }
 }

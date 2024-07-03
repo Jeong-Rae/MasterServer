@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.codequistify.master.domain.player.domain.Player;
+import org.codequistify.master.authn.domain.AuthenticatedPlayer;
 import org.codequistify.master.domain.stage.dto.*;
 import org.codequistify.master.domain.stage.service.StageManagementService;
 import org.codequistify.master.global.aspect.LogMonitoring;
@@ -52,14 +52,14 @@ public class StageManagementController {
     @LogMonitoring
     @PostMapping("questions/grading")
     public ResponseEntity<GradingResponse> submitAnswerForGrading(
-            @AuthenticationPrincipal Player player, @Valid @RequestBody GradingRequest request) {
+            @AuthenticationPrincipal AuthenticatedPlayer player, @Valid @RequestBody GradingRequest request) {
 
-        GradingResponse response = stageManagementService.evaluateAnswer(player, request);
+        GradingResponse response = stageManagementService.evaluateAnswer(player.playerId(), request);
         if (request.questionIndex() == 1) { // 첫문제인 경우 진행 시작 기록
-            stageManagementService.recordInProgressStageInit(player, request);
+            stageManagementService.recordInProgressStageInit(player.playerId(), request);
         }
         if (response.isCorrect()) {
-            stageManagementService.updateInProgressStage(player, request);
+            stageManagementService.updateInProgressStage(player.playerId(), request);
             return ResponseEntity.status(HttpStatus.OK).body(response);
         }
 
@@ -71,8 +71,8 @@ public class StageManagementController {
     @LogMonitoring
     @PostMapping("question/compose")
     public ResponseEntity<BasicResponse> compose(
-            @AuthenticationPrincipal Player player, @Valid @RequestBody GradingRequest request) {
-        SuccessResponse successResponse = stageManagementService.composeVirtualWorkspace(player, request);
+            @AuthenticationPrincipal AuthenticatedPlayer player, @Valid @RequestBody GradingRequest request) {
+        SuccessResponse successResponse = stageManagementService.composeVirtualWorkspace(player.playerId(), request);
 
         if (successResponse.success().equals(false)) {
             throw new BusinessException(ErrorCode.FAIL_PROCEED, HttpStatus.INTERNAL_SERVER_ERROR);
@@ -87,11 +87,11 @@ public class StageManagementController {
     @PostMapping("stages/{stage_id}/complete")
     @LogMonitoring
     public ResponseEntity<StageCompletionResponse> completeStage(
-            @AuthenticationPrincipal Player player,
+            @AuthenticationPrincipal AuthenticatedPlayer player,
             @PathVariable(value = "stage_id") Long stageId,
             @RequestBody StageCompletionRequest request) {
 
-        StageCompletionResponse response = stageManagementService.recordStageComplete(player, stageId);
+        StageCompletionResponse response = stageManagementService.recordStageComplete(player.playerId(), stageId);
 
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }

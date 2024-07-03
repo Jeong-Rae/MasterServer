@@ -2,11 +2,11 @@ package org.codequistify.master.vw.domain;
 
 import java.time.Instant;
 import java.util.Objects;
-import java.util.Optional;
+import java.util.UUID;
 
 public final class VirtualWorkspaceInstance {
     private final InstanceId id;
-    private final long ownerId;
+    private final UUID ownerId;
     private final long stageId;
 
     private InstanceStatus status;
@@ -16,7 +16,7 @@ public final class VirtualWorkspaceInstance {
 
     private VirtualWorkspaceInstance(
             InstanceId id,
-            long ownerId,
+            UUID ownerId,
             long stageId,
             InstanceStatus status,
             Instant updatedAt,
@@ -34,7 +34,7 @@ public final class VirtualWorkspaceInstance {
     public record CreationStart(VirtualWorkspaceInstance instance, InstanceEvent event) {}
 
     /** 생성 중인 인스턴스와 생성 요청 이벤트를 반환합니다. */
-    public static CreationStart beginCreation(InstanceId id, long ownerId, long stageId, Instant startedAt) {
+    public static CreationStart beginCreation(InstanceId id, UUID ownerId, long stageId, Instant startedAt) {
         VirtualWorkspaceInstance instance =
                 new VirtualWorkspaceInstance(id, ownerId, stageId, InstanceStatus.CREATING, startedAt, null, null);
         InstanceEvent event = new InstanceEvent(id, InstanceEvent.Type.CREATION_REQUESTED, startedAt);
@@ -43,7 +43,7 @@ public final class VirtualWorkspaceInstance {
 
     public static VirtualWorkspaceInstance restore(
             InstanceId id,
-            long ownerId,
+            UUID ownerId,
             long stageId,
             InstanceStatus status,
             Instant updatedAt,
@@ -143,7 +143,7 @@ public final class VirtualWorkspaceInstance {
         return id;
     }
 
-    public long ownerId() {
+    public UUID ownerId() {
         return ownerId;
     }
 
@@ -159,14 +159,40 @@ public final class VirtualWorkspaceInstance {
         return updatedAt;
     }
 
-    /** 준비를 완료하기 전이거나 생성 실패로 종료했다면 시각이 비어 있습니다. */
-    public Optional<Instant> provisionedAt() {
-        return Optional.ofNullable(provisionedAt);
+    public boolean hasProvisionedAt() {
+        return provisionedAt != null;
     }
 
-    /** 인스턴스의 제거를 확정하기 전에는 시각이 비어 있습니다. */
-    public Optional<Instant> removedAt() {
-        return Optional.ofNullable(removedAt);
+    /**
+     * 인스턴스의 준비 완료 시각을 반환합니다.
+     *
+     * <ul>
+     *   <li>{@code throw IllegalStateException:} 인스턴스 준비 완료 시각 없음</li>
+     * </ul>
+     */
+    public Instant provisionedAt() {
+        if (provisionedAt == null) {
+            throw new IllegalStateException("인스턴스 준비 완료 시각이 없습니다.");
+        }
+        return provisionedAt;
+    }
+
+    public boolean hasRemovedAt() {
+        return removedAt != null;
+    }
+
+    /**
+     * 인스턴스의 제거 완료 시각을 반환합니다.
+     *
+     * <ul>
+     *   <li>{@code throw IllegalStateException:} 인스턴스 제거 완료 시각 없음</li>
+     * </ul>
+     */
+    public Instant removedAt() {
+        if (removedAt == null) {
+            throw new IllegalStateException("인스턴스 제거 완료 시각이 없습니다.");
+        }
+        return removedAt;
     }
 
     private void advanceTo(InstanceStatus nextStatus, Instant occurredAt) {
